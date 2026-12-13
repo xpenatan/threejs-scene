@@ -72,7 +72,8 @@ fn slope(x:vec2f,t:f32)->vec3f{
     let r=models[i][3].w;
     let edge=max(0.,dist-.63*r);
     let k=exp(-edge*3.7);
-    grad+=offset/dist*(.043*k*sin(edge*41.-t*6.2));
+    let impulse=models[i][0].w;
+    grad+=offset/dist*(.039*k*sin(edge*41.-t*6.2)+impulse*.133*exp(-edge*2.2)*sin(edge*24.-t*10.));
     shade*=1.-.69*k;
   }
   let wake=x-vec2f(models[0][0].w,models[0][1].w);
@@ -104,7 +105,7 @@ fn caustic(uv:vec2f,t:f32)->f32{
   let gap=sqrt(f2)-sqrt(f1);
   return pow(max(0.,1.-gap*4.8),4.)+.13*exp(-gap*7.);
 }
-fn water(p:vec3f,view:vec3f,uv:vec2f,rnd:f32)->vec3f{
+fn water(p:vec3f,view:vec3f,uv:vec2f,rnd:f32,apparentY:f32,tex:vec4f,normal:vec3f,id:i32)->vec3f{
   let t=f.eye.w;
   let waves=slope(p.xz,t);
   let n=normalize(vec3f(waves.x,1.,waves.y));
@@ -136,7 +137,19 @@ fn water(p:vec3f,view:vec3f,uv:vec2f,rnd:f32)->vec3f{
   let caustics=(.188+power*1.97)*ripple;
   let source=L*.86+vec3f(.047,.126,.156)+vec3f(1.48,1.14,.732)*(.962*power+caustics*3.36);
   let transmittance=exp(-vec3f(.714,.284,.242)*depthM);
-  let bottom=ao*groutColor*source*transmittance*waves.z+vec3f(.008,.103,.139)*(1.-transmittance);
+  var bottom=ao*groutColor*source*transmittance*waves.z+vec3f(.008,.103,.139)*(1.-transmittance);
+  // The depth buffer contains the refracted rails, steps and toys.
+  // Attenuate their radiance only over the distance from the waterline.
+  if(id!=16 && id!=12){
+    let path=clamp(-apparentY/(.75*max(view.y,.001)),0.,depthM);
+    let hit=p+dir*path;
+    let tint=exp(-vec3f(1.49,.54,.38)*path);
+    let lit=surfaces(hit,normal,-dir,tex,id,uv,rnd);
+    let ca=caustic(hit.xz+vec2f(.2,.84)*hit.y,t);
+    let steel=select(0.,.127+.26*max(normal.y,0.),id==4);
+    let radiance=lit+steel+tex.rgb*ca*(.075+.32*power);
+    bottom=radiance*tint+vec3f(.013,.133,.168)*(1.-tint);
+  }
   let d=distance(p,f.eye.xyz);
 
   let aim=reflect(-view,n);
@@ -162,9 +175,8 @@ fn surfaces(p:vec3f,n:vec3f,view:vec3f,tex:vec4f,id:i32,uv:vec2f,rnd:f32)->vec3f
     if(!probe){return textureSampleLevel(gymMirror,linearClamp,uv,0.).rgb*vec3f(.855,.885,.891)+.003;}
     return vec3f(.23,.25,.26);
   }
-  if(id==18){return water(p,view,uv,rnd);}
   var ao=1.;
-  if(isMain&&d<27.){ao=occlusion(uv,p,n,rnd,d);}
+  if(isMain&&d<27.&&p.y>=0.){ao=occlusion(uv,p,n,rnd,d);}
   let indirect=irradiance(p,n,id);
   let sun=f.sun.xyz;
   let diffuse=max(0.,dot(n,sun));
@@ -242,16 +254,28 @@ fn surfaces(p:vec3f,n:vec3f,view:vec3f,tex:vec4f,id:i32,uv:vec2f,rnd:f32)->vec3f
   let screen=vec2i(v.position.xy);
   let z=textureLoad(depth,screen,0);
   let p=unproject(v.uv,z);
-  let d=distance(p,f.eye.xyz);
+  var d=distance(p,f.eye.xyz);
   let view=normalize(f.eye.xyz-p);
   let rnd=hash(v.position.xy+f.sun.w*.37);
   var color=sky(-view);
-  if(z<.999999){
+  // Test the ray against the water even along seams in the pool lining.
+  let crossing=f.eye.y/max(.00001,view.y);
+  let surface=f.eye.xyz-crossing*view;
+  let wet=f.eye.y>0. && p.y<0. && all(abs(surface.xz)<vec2f(4.5,9.));
+  if(z<.999999 || wet){
     let tex=textureLoad(pigment,screen,0);
     let data=textureLoad(normals,screen,0);
     let id=i32(round(data.w*255.));
     let n=normalize(data.rgb*2.-1.);
-    color=surfaces(p,n,view,tex,id,v.uv,rnd);
+    // Resolve the surface after opaque geometry so the water never hides
+    // a closer submerged object with a procedural tile lookup.
+    if(wet){
+      let inside=p.y> -1.4 && all(abs(p.xz)<=vec2f(4.5,9.));
+      color=water(surface,view,v.uv,rnd,p.y,tex,n,select(16,id,inside));
+      d=crossing;
+    }else{
+      color=surfaces(p,n,view,tex,id,v.uv,rnd);
+    }
   }
   if(f.settings.x==0.){
     color=color*exp(-min(48.,d)*.0035)+blurredFog(v.uv,d)*.324;

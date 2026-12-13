@@ -29,6 +29,9 @@ try {
   console.log(output, await page.evaluate(() => studio.engine.gpu))
   const views = {
     pool: null,
+    ladder: [1.93, 1.65, -9.28, -2.46, -0.422],
+    handrails: [2.255, 0.535, -7.1, -1.88, -0.184],
+    steps: [4.51, 1.65, -6.46, Math.PI / 2, -1.18],
     door: [0, 1.65, 8.2, Math.PI, 0.177],
     gym: [10.61, 1.65, 7.2, 0.157, -0.12],
     reverse: [4.31, 1.65, -9.91, 2.66, -0.217],

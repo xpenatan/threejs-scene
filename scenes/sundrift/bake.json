@@ -1,9 +1,9 @@
 {
   "seed": 48673,
-  "triangles": 615396,
+  "triangles": 626712,
   "samples": 768,
   "bounces": 5,
-  "scene": "77db5e1f31ecd53659858b42a84daf63d6ddf152d4cb8e3b24f0ec16d8fc7cbd",
+  "scene": "14ac8935b3a656e6561ed1cd34b7382d160afdab4c90e62ebe1349361d9c4673",
   "tracer": "51c154a58c06383939bfe75a818e9416ab108800777d6b3d5938253e46bb4a2b",
-  "output": "a93b52a28babcfea8054e94375198698b0b6218b56effc96a2c272d0d47295c5"
+  "output": "8969811ab8e27ec834bdbe90a3616053bc2d2be8fc2bd0f71995a55d6700993f"
 }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { club } from '../src/club.js'
 import { Visitor } from '../src/visitor.js'
 import { floats } from '../src/toys.js'
-import { bake, pool, seed } from '../src/layout.js'
+import { bake, pool, seed, ladders, railOffset, railInset } from '../src/layout.js'
 import { M } from '../src/geometry.js'
 import { exportClub, hash } from '../tools/export.js'
 import { prepare, assetPath } from '../../../tools/assets.js'
@@ -59,6 +59,25 @@ test('the player can walk into the pool, swim and climb onto the deck', () => {
   for (let i = 0; i < 129; i++) p.step(1 / 60, { x: 0, z: 1 })
   assert.ok(!p.swimming && p.position.y > 1.59)
 })
+
+test('each ladder lifts the swimmer between two solid handrails', () => {
+  for (const [side, z] of ladders) {
+    const p = new Visitor(solids)
+    const x = side * (pool.x - railInset)
+    assert.ok(p.valid(x, z))
+    for (const sign of [-1, 1]) assert.ok(!p.valid(x, z + sign * railOffset))
+    p.height = 0.535
+    p.position.set(side * (pool.x - 1.1), p.height, z)
+    p.yaw = p.lookY = 0
+    const move = { x: side, z: 0 }
+    for (let i = 0; i < 27; i++) p.step(1 / 60, move)
+    assert.ok(p.swimming && p.height > 0.8 && p.height < 1.4)
+    for (let i = 27; i < 64; i++) p.step(1 / 60, move)
+    assert.ok(side * p.position.x > pool.x + 0.5 && !p.swimming)
+    assert.ok(p.height > 1.6)
+  }
+})
+
 test('gym aisles are accessible while the equipment and mirrors block movement', () => {
   const p = new Visitor(solids)
   for (const [x, z] of [
@@ -76,8 +95,7 @@ test('gym aisles are accessible while the equipment and mirrors block movement',
     [8.86, -4.06],
     [13.275, -5.98],
     [11.53, -2.76],
-    [14.15, 0],
-    [-4.44, 7.13]
+    [14.15, 0]
   ])
     assert.ok(!p.valid(x, z))
   p.position.set(6, 1.65, 0.75)
@@ -105,7 +123,10 @@ test('toy pushes impart momentum, bobbing remains stable, and wall contacts stay
     set.update(2 + i / 30, 1 / 30, p)
     assert.ok(set.motion.every(Number.isFinite))
     for (const b of set.bodies) {
-      assert.ok(Math.abs(b.x) + b.r < pool.x && Math.abs(b.z) + b.r < pool.z)
+      for (const part of b.hull ?? [{ x: 0, z: 0, r: b.r }]) {
+        assert.ok(Math.abs(b.x + part.x) + part.r < pool.x)
+        assert.ok(Math.abs(b.z + part.z) + part.r < pool.z)
+      }
     }
   }
 })

@@ -78,7 +78,7 @@ void main(){
     vec2 dx=dFdx(coord),dy=dFdy(coord);
     float pix=clamp(fwidth(d),.0002,.02);
     vec3 px=dFdx(world),py=dFdy(world);
-    if(eye.w>.5 && eye.w<1.5 && (world.y<.001 || id==18 || id==12))discard;
+    if(eye.w>.5 && eye.w<1.5 && (world.y<.001 || id==12))discard;
     if(eye.w>2.5 && world.x>14.025)discard;
     if((id==11||id==20)&&ink.a<.43)discard;
 

@@ -39,7 +39,6 @@ export const M = {
   towel: 15,
   mosaic: 16,
   mirror: 17,
-  water: 18,
   shark: 19,
   display: 20
 }
@@ -131,7 +130,7 @@ export class Workshop {
   }
   mesh(g, p, tint, id = 0, rot = [], scale = [1, 1, 1]) {
     const m = this.frame.clone().multiply(matrix(p, rot, scale))
-    const kind = this.slot ? 'moving' : [M.water, M.print, M.display].includes(id) ? 'noncasting' : 'static'
+    const kind = this.slot ? 'moving' : [M.print, M.display].includes(id) ? 'noncasting' : 'static'
     const key =
       kind === 'moving'
         ? kind

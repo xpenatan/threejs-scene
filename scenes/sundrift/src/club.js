@@ -1,6 +1,7 @@
 import { M, pi, patch, Workshop } from './geometry.js'
 import { garden, plant } from './garden.js'
 import { gym } from './gym.js'
+import { pool, ladders, railOffset, railInset } from './layout.js'
 const dark = 0x292b2c,
   metal = 0xd0d6db,
   white = 0xfffdfa,
@@ -44,33 +45,79 @@ function towel(w, x, y, z, h) {
   w.mesh(g, [x, y - h, z], white, M.towel)
 }
 function ladder(w, side, z) {
-  w.group([4.5 * side, 0, z], [0, side === -1 ? 0 : pi, 0], () => {
-    w.solid(-0.195, 0, 0.92, 0.76)
-    for (const d of [-0.328, 0.328]) {
-      w.rod([-0.59, 0.09, d], [-0.59, 0.115, d], 0.085, metal, M.steel)
-      w.rod([-0.59, 0.115, d], [-0.59, 0.14, d], 0.047, metal, M.steel)
+  const width = railOffset * 2
+  // The uprights rake out into the water. The lowest rail turns back
+  // to a padded foot against the tiled pool wall.
+  const inset = (y) => railInset - 0.33 * y
+  const tread = 0x1c333a
+  w.group([pool.x * side, 0, z], [0, side < 0 ? 0 : pi, 0], () => {
+    for (const s of [-1, 1]) {
+      const d = s * railOffset
+      w.solid(-0.16, d, 0.94, 0.068)
+      w.lathe(
+        [-0.604, 0.09, d],
+        [
+          [0.01, 0],
+          [0.091, 0],
+          [0.091, 0.011],
+          [0.086, 0.017],
+          [0.055, 0.029],
+          [0.042, 0.043],
+          [0.041, 0.079],
+          [0.026, 0.081]
+        ],
+        metal,
+        M.steel
+      )
+      w.hoop([-0.604, 0.098, d], 0.09, 0.004, dark, 0, [pi / 2, 0, 0], 32)
+      for (const a of [0, (2 * pi) / 3, (4 * pi) / 3]) {
+        const x = -0.604 + 0.073 * Math.cos(a),
+          zz = d + 0.073 * Math.sin(a)
+        w.rod([x, 0.107, zz], [x, 0.116, zz], 0.009, 0xa5aeaf, M.steel, 0.009, 6)
+      }
       w.tube(
         [
-          [-0.59, 0.115, d],
-          [-0.59, 0.5, d],
-          [-0.55, 0.74, d],
-          [-0.417, 0.88, d],
-          [-0.206, 0.926, d],
-          [0.02, 0.866, d],
-          [0.146, 0.68, d],
-          [0.162, 0.36, d],
-          [0.162, 0.006, d]
+          [-0.604, 0.14, d],
+          [-0.604, 0.57, d],
+          [-0.576, 0.774, d],
+          [-0.438, 0.934, d],
+          [-0.258, 0.984, d],
+          [-0.068, 0.942, d],
+          [0.066, 0.81, d],
+          [0.121, 0.588, d],
+          [0.179, 0.22, d],
+          [railInset, 0, d],
+          [inset(-0.49), -0.49, d],
+          [inset(-0.945), -0.945, d],
+          [0.578, -1.055, d],
+          [0.539, -1.132, d],
+          [0.425, -1.16, d],
+          [0.05, -1.16, d]
         ],
-        0.026,
+        0.029,
         metal,
         M.steel,
         20,
-        44
+        94
       )
-      w.rod([0.162, 0.01, d], [0.162, -1, d], 0.026, metal, M.steel)
-      for (const yy of [0.04, 0.319]) w.hoop([0.16, yy, d], 0.028, 0.004, 0x45504d, M.steel, [pi / 2, 0, 0])
+      w.rod([0.004, -1.16, d], [0.082, -1.16, d], 0.062, tread, M.rubber, 0.038, 20)
+      w.rod([0.067, -1.16, d], [0.096, -1.16, d], 0.04, metal, M.steel, 0.04, 24)
     }
-    for (let y = -0.13; y > -1; y -= 0.29) w.box([0.163, y, 0], [0.154, 0.046, 0.66], metal, M.steel)
+    for (let j = 0; j < 4; j++) {
+      const y = -0.068 - j * 0.285,
+        x = inset(y)
+      w.box([x, y, 0], [0.199, 0.056, width - 0.038], metal, M.steel, [], 0.012)
+      w.box([x, y + 0.03, 0], [0.167, 0.013, width - 0.089], tread, M.rubber, [], 0.005)
+      for (let i = -3; i <= 3; i++) {
+        w.box([x + i * 0.021, y + 0.038, 0], [0.01, 0.005, width - 0.102], 0x526468, M.rubber)
+      }
+      for (const s of [-1, 1]) {
+        const d = s * railOffset
+        w.rod([x, y, s * (railOffset - 0.04)], [x, y, d + s * 0.025], 0.042, metal, M.steel, 0.042, 16)
+        w.rod([x, y, d + s * 0.024], [x, y, d + s * 0.039], 0.02, 0xa8aeae, M.steel, 0.02, 6)
+        w.rod([x + 0.097, y, d * 0.79], [x + 0.102, y, d * 0.79], 0.009, 0x465354, M.steel, 0.009, 10)
+      }
+    }
   })
 }
 function lamp(w, x, y, z) {
@@ -94,10 +141,7 @@ function deck(w) {
     }
   }
   w.box([0, -1.46, 0], [9, 0.12, 18], 0x64bcbe, M.mosaic)
-  w.box([0, -0.001, 0], [9, 0.002, 18], white, M.water)
-  ladder(w, -1, 7.13)
-  ladder(w, 1, -6.46)
-  ladder(w, -1, -5.9)
+  for (const [side, z] of ladders) ladder(w, side, z)
 }
 function roof(w) {
   for (let z = -12; z <= 12; z += 4) {

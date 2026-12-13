@@ -1,6 +1,14 @@
 export const seed = 48673
 export const sun = [-0.93, 0.71, 0.35]
 export const pool = { x: 4.5, z: 9, depth: 1.4 }
+// Side of the pool and lane position along the deck, in metres.
+export const ladders = [
+  [-1, 7.13],
+  [1, -6.46],
+  [-1, -5.9]
+]
+export const railOffset = 0.36
+export const railInset = 0.238
 export const spawn = [-3.88, 1.65, 9.85]
 export const mirrorX = 14.04
 export const bake = {
