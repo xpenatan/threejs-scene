@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 
 export const root = resolve(import.meta.dirname, '..')
 const checkout = createHash('sha256').update(root).digest('hex').slice(0, 16)
-export const work = join(tmpdir(), 'ai-scene', checkout)
+export const work = join(tmpdir(), 'threej-scene', checkout)
 export const site = join(work, 'site')
 export const publicDir = join(work, 'public')
 export const reports = join(work, 'reports')
