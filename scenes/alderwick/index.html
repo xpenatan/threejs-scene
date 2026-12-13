@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <meta name="theme-color" content="#0b100f" />
+    <title>Alderwick | Platform Four</title>
+    <link rel="icon" href="./rail.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas aria-label="Explore Alderwick Central in first person" tabindex="0"></canvas>
+    <a id="library" href="../../"><span aria-hidden="true">←</span> Scene library</a>
+    <section id="entry">
+      <div class="place">
+        <img src="./rail.svg" width="42" height="42" alt="" />
+        <div>
+          <h1>Alderwick</h1>
+          <p>Platform four</p>
+        </div>
+      </div>
+      <button id="enter" disabled>Opening the station…</button>
+      <div id="controls">
+        <span><b>W A S D</b> Walk</span><span><b>Mouse</b> Look</span><span><b>Shift</b> Run</span
+        ><span><b>C</b> Crouch</span>
+      </div>
+    </section>
+    <output id="status"></output>
+    <p id="error" hidden></p>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

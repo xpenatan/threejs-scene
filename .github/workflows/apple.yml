@@ -1,0 +1,57 @@
+name: Apple Silicon graphics check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/apple.yml']
+permissions:
+  contents: read
+jobs:
+  station:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Identify the host and WebGPU adapter
+        id: adapter
+        run: |
+          uname -m
+          sysctl -n machdep.cpu.brand_string
+          system_profiler SPDisplaysDataType
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright-core'
+          import { appendFileSync } from 'node:fs'
+          const b=await chromium.launch({channel:'chrome',args:['--enable-gpu']})
+          const page=await b.newPage()
+          await page.route('http://localhost:5274/',r=>r.fulfill({body:'WebGPU'}))
+          await page.goto('http://localhost:5274/')
+          const info=await page.evaluate(async()=>{
+            const adapter=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'})
+            if(!adapter)return null
+            const {vendor,architecture,description,isFallbackAdapter}=adapter.info
+            return {vendor,architecture,description,isFallbackAdapter}
+          })
+          await b.close()
+          const supported=process.arch==='arm64'&&!!info&&!info.isFallbackAdapter&&/apple/i.test(info.vendor)
+          const message='WebGPU adapter '+JSON.stringify(info)+(supported?'':' — GPU benchmark unavailable')
+          console.log(message)
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,message+'\n')
+          appendFileSync(process.env.GITHUB_OUTPUT,'supported='+supported+'\n')
+          JS
+      - name: Measure 1080p and native 4K
+        if: steps.adapter.outputs.supported == 'true'
+        run: |
+          npm run bench
+          npm run benchmark:4k
+          cat scenes/alderwick/artifacts/bench.json scenes/alderwick/artifacts/4k.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare 1080p with the browser frame limit disabled
+        if: steps.adapter.outputs.supported == 'true'
+        run: |
+          npm run bench -- --uncapped
+          cat scenes/alderwick/artifacts/bench-uncapped.json >> "$GITHUB_STEP_SUMMARY"

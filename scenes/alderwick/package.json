@@ -1,0 +1,21 @@
+{
+  "name": "alderwick",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "shaders": "node tools/shaders.js",
+    "test": "node --test",
+    "textures": "node tools/textures.js",
+    "bake": "node tools/bake.js",
+    "capture": "node tools/capture.js",
+    "cover": "node tools/capture.js cover",
+    "bench": "node tools/capture.js bench",
+    "benchmark:4k": "node tools/capture.js 4k"
+  },
+  "dependencies": {
+    "three": "0.185.0"
+  },
+  "devDependencies": {
+    "naga-wasi-cli": "0.1.0"
+  }
+}
