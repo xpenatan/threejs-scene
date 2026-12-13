@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core'
 import { createServer, preview } from 'vite'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { scenes } from './scenes.js'
 
@@ -10,11 +10,13 @@ let server
 if (target === '--dev') {
   server = await createServer({ server: options })
   await server.listen()
-} else if (!target) server = await preview({ preview: options })
+} else if (!target) {
+  await import('./build.js')
+  server = await preview({ preview: options })
+}
 const url = server?.resolvedUrls.local[0] ?? target
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
 try {
-  mkdirSync('artifacts', { recursive: true })
   const catalog = scenes()
   const page = await browser.newPage()
   const errors = []
@@ -37,7 +39,6 @@ try {
     assert.equal(await page.locator('.launch').count(), catalog.length)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await page.evaluate(() => Promise.all(Array.from(document.images, (img) => img.decode())))
-    await page.screenshot({ path: 'artifacts/gallery-' + width + '.png', fullPage: true })
   }
   assert.ok(!requests.some((path) => /\/maps\/|indirect\.bin/.test(path)), 'gallery loaded scene assets')
   for (const { id, title } of catalog) {

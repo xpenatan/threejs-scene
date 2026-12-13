@@ -10,7 +10,7 @@ import { geometryLayout, geometry, materials, radianceData, begin, quad, bind } 
 import { sun } from './layout.js'
 import common from './shaders/common.wgsl?raw'
 import geometryCode from './shaders/geometry.wgsl?raw'
-import surface from './surface.generated.wgsl?raw'
+import surface from './surface.frag?wgsl'
 import lightCode from './shaders/radiance.wgsl?raw'
 import postCode from './shaders/post.wgsl?raw'
 import dustCode from './shaders/dust.wgsl?raw'

@@ -12,11 +12,11 @@
   "scripts": {
     "start": "vite --open",
     "dev": "vite",
-    "build": "npm run shaders --workspaces --if-present && node tools/build.js",
-    "preview": "vite preview --open",
+    "build": "node tools/build.js",
+    "preview": "npm run build && vite preview --open",
     "test": "node --test tests/*.test.js && npm test --workspaces --if-present",
     "smoke": "node tools/smoke.js",
-    "format": "prettier --write \"tools/*.js\" \"tests/*.js\" \"gallery/*.{js,css}\" \"scenes/*/{tools,tests,src}/*.js\" \"scenes/*/src/style.css\" \"scenes/*/index.html\" index.html",
+    "format": "prettier --write vite.config.js \"tools/*.js\" \"tests/*.js\" \"gallery/*.{js,css}\" \"scenes/*/{tools,tests,src}/*.js\" \"scenes/*/src/style.css\" \"scenes/*/index.html\" index.html",
     "publish:pages": "npm run build && node tools/publish.js",
     "textures": "npm run textures --workspace alderwick --",
     "bake": "npm run bake --workspace alderwick --",
@@ -26,6 +26,7 @@
     "benchmark:4k": "npm run benchmark:4k --workspace alderwick --"
   },
   "devDependencies": {
+    "naga-wasi-cli": "0.1.0",
     "playwright-core": "1.66.0",
     "prettier": "3.10.2",
     "sharp": "0.35.6",

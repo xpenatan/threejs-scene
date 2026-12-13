@@ -1,10 +1,13 @@
 import sharp from 'sharp'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { reports, root } from '../../../tools/paths.js'
+import { assetPath, record } from '../../../tools/assets.js'
 
 const mode = process.argv[2] || 'stills'
-const server = await createServer({ server: { host: '127.0.0.1', port: 5274 }, logLevel: 'error' })
+const server = await createServer({ root, server: { host: '127.0.0.1', port: 5274 }, logLevel: 'error' })
 await server.listen()
 const args = [
   '--enable-gpu',
@@ -23,13 +26,19 @@ try {
     if (['error', 'warning'].includes(m.type())) console.error(m.text().slice(0, 1400))
   })
   page.on('pageerror', console.error)
-  await page.goto(server.resolvedUrls.local[0] + '?capture' + (mode === 'cover' ? '&ultra' : ''))
+  await page.goto(
+    server.resolvedUrls.local[0] + 'scenes/alderwick/?capture' + (mode === 'cover' ? '&ultra' : '')
+  )
   await page.waitForFunction(() => window.studio || window.failed, null, { timeout: 45000 })
   const failure = await page.evaluate(() => window.failed)
   if (failure) throw Error(failure)
   const gpu = await page.evaluate(() => studio.engine.gpu)
   console.log({ gpu, width, height })
-  mkdirSync('artifacts', { recursive: true })
+  const out = join(reports, 'alderwick')
+  if (mode !== 'cover') {
+    mkdirSync(out, { recursive: true })
+    console.log('Results in ' + out)
+  }
   if (mode === 'bench' || mode === '4k') {
     const report = await page.evaluate(async () => {
       const { engine, shot } = studio
@@ -116,7 +125,10 @@ try {
     const result = { gpu, width, height, uncapped, browser: browser.version(), ...report }
     console.log(result)
     const suffix = uncapped ? '-uncapped' : ''
-    writeFileSync('artifacts/' + mode + suffix + '.json', JSON.stringify(result, null, 2) + '\n')
+    const json = JSON.stringify(result, null, 2) + '\n'
+    writeFileSync(join(out, mode + suffix + '.json'), json)
+    if (process.env.GITHUB_STEP_SUMMARY)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, '\n```json\n' + json + '```\n')
   }
   if (mode === 'stills' || mode === 'cover') {
     for (const t of mode === 'cover' ? [0] : [0, 5.4, 10.5, 13, 17.9, 22]) {
@@ -131,8 +143,13 @@ try {
         return canvas.toDataURL('image/png').split(',')[1]
       }, t)
       const frame = Buffer.from(image, 'base64')
-      writeFileSync('artifacts/frame-' + t + '.png', frame)
-      if (mode === 'cover') await sharp(frame).resize(1920).webp({ quality: 88 }).toFile('media/preview.webp')
+      if (mode === 'cover') {
+        await sharp(frame)
+          .resize(1920)
+          .webp({ quality: 88 })
+          .toFile(assetPath('alderwick', 'media/preview.webp'))
+        record('alderwick', ['media/preview.webp'])
+      } else writeFileSync(join(out, 'frame-' + t + '.png'), frame)
     }
   }
 } finally {

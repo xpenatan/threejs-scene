@@ -8,7 +8,6 @@ export async function smoke(page) {
   assert.equal(await page.evaluate(() => window.failed), undefined)
   await page.waitForTimeout(800)
   assert.ok(await page.isVisible('#library'))
-  await page.screenshot({ path: 'artifacts/entry.png' })
   await page.click('#enter')
   await page.waitForSelector('body.playing')
   assert.ok(await page.isHidden('#library'))
@@ -23,7 +22,7 @@ export async function smoke(page) {
   await page.keyboard.press('m')
   await page.keyboard.down('c')
   await page.waitForTimeout(460)
-  const after = await page.screenshot({ path: 'artifacts/walk.png' })
+  const after = await page.screenshot()
   await page.keyboard.up('c')
   const thumb = (image) => sharp(image).resize(96, 54).removeAlpha().raw().toBuffer()
   const a = await thumb(before),

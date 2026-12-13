@@ -10,11 +10,13 @@ import { Walker } from '../src/player.js'
 import { replay, shots } from '../src/tour.js'
 import { bake, seed } from '../src/layout.js'
 import { exportScene } from '../tools/export.js'
+import { prepare, assetPath } from '../../../tools/assets.js'
 import { footstep } from '../src/sound.js'
 
+await prepare('alderwick')
 const { cells, solids } = buildStation()
 const hash = (data) => createHash('sha256').update(data).digest('hex')
-const manifest = JSON.parse(readFileSync('art/bake.json', 'utf8'))
+const manifest = JSON.parse(readFileSync('bake.json', 'utf8'))
 test('spatial batches contain finite indexed geometry with valid materials', () => {
   let count = 0
   assert.ok(cells.length > 40)
@@ -80,7 +82,7 @@ test('the shipped bake matches the C++ tracer and receiver grid', () => {
   assert.equal(manifest.samples, 768)
   assert.equal(manifest.bounces, 5)
   assert.equal(manifest.tracer, hash(readFileSync('tools/tracer.cpp')))
-  const lighting = readFileSync('media/indirect.bin')
+  const lighting = readFileSync(assetPath('alderwick', 'media/indirect.bin'))
   assert.equal(hash(lighting), manifest.output)
   const maps = bake.maps.reduce((s, m) => s + m.w * m.h, 0)
   const probes = bake.volume.dims.reduce((a, b) => a * b)

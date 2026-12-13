@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { root as projectRoot } from './paths.js'
+import { assets } from './assets.js'
 import { join } from 'node:path'
 
 // A scene needs only an HTML entry and a manifest. Optional npm workspaces
 // let scenes with their own build tools keep their scripts and dependencies.
-export function scenes(root = 'scenes') {
+export function scenes(root = join(projectRoot, 'scenes')) {
   const result = []
   for (const dir of readdirSync(root, { withFileTypes: true })) {
     const id = dir.name
@@ -17,7 +19,9 @@ export function scenes(root = 'scenes') {
     }
     if (
       info.preview &&
-      (!/^[\w.-]+\.(webp|jpe?g|png)$/i.test(info.preview) || !existsSync(join(folder, 'media', info.preview)))
+      (!/^[\w.-]+\.(webp|jpe?g|png)$/i.test(info.preview) ||
+        (!existsSync(join(folder, 'media', info.preview)) &&
+          !Object.hasOwn(assets(id, root), 'media/' + info.preview)))
     )
       throw Error('Invalid preview in ' + folder)
     result.push({ ...info, id })

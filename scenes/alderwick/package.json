@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "shaders": "node tools/shaders.js",
     "test": "node --test",
     "textures": "node tools/textures.js",
     "bake": "node tools/bake.js",
@@ -14,8 +13,5 @@
   },
   "dependencies": {
     "three": "0.185.0"
-  },
-  "devDependencies": {
-    "naga-wasi-cli": "0.1.0"
   }
 }

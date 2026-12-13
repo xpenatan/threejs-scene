@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { assetPath } from '../../../tools/assets.js'
 import { sun, bake, seed } from '../src/layout.js'
 import { STRIDE } from '../src/mesh.js'
 
@@ -37,7 +38,7 @@ export async function exportScene(cells) {
   // The tracer packs the four masked GPU materials into a 2 by 2 sheet.
   const alpha = Buffer.alloc(512 * 512)
   for (let i = 0; i < 4; i++) {
-    const mask = await sharp('media/maps/' + (i + 6) + '.webp')
+    const mask = await sharp(assetPath('alderwick', 'media/maps/' + (i + 6) + '.webp'))
       .resize(256, 256)
       .extractChannel(3)
       .raw()

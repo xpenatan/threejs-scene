@@ -1,27 +1,42 @@
-// Stage only dist/ in an isolated index. Never touch the checkout, its
+// Stage only the built site in an isolated index. Never touch the checkout, its
 // branch or its index. Git rejects the push if another publisher wins.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, unlinkSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, unlinkSync } from 'node:fs'
+import { site, work } from './paths.js'
+import { prepare, assets, assetPath } from './assets.js'
+import { resolve, join } from 'node:path'
 import { scenes } from './scenes.js'
 
 const git = (args, env = process.env) => execFileSync('git', args, { encoding: 'utf8', env }).trim()
-if (!existsSync('dist/index.html') || !existsSync('dist/.nojekyll')) throw Error('Build the site first')
+if (!existsSync(join(site, 'index.html')) || !existsSync(join(site, '.nojekyll')))
+  throw Error('Build the site first')
 const catalog = scenes()
 if (!catalog.length) throw Error('No scenes found')
 for (const { id } of catalog) {
-  if (!existsSync('dist/scenes/' + id + '/index.html')) throw Error('Missing build for ' + id)
+  if (!existsSync(join(site, 'scenes', id, 'index.html'))) throw Error('Missing build for ' + id)
 }
 const id = git(['rev-parse', '--short', 'HEAD'])
 const ref = 'refs/heads/gh-pages'
 const previous = git(['ls-remote', 'origin', ref]).split(/\s/)[0]
 if (previous) git(['fetch', '--quiet', 'origin', ref])
-mkdirSync('.cache', { recursive: true })
-const index = resolve('.cache', 'deploy-' + process.pid + '.index')
+const index = resolve(work, 'deploy-' + process.pid + '.index')
 const env = { ...process.env, GIT_INDEX_FILE: index }
-const opts = ['--git-dir=' + git(['rev-parse', '--absolute-git-dir']), '--work-tree=' + resolve('dist')]
+const opts = ['--git-dir=' + git(['rev-parse', '--absolute-git-dir']), '--work-tree=' + site]
 try {
   git([...opts, 'add', '-f', '--all'], env)
+  // Keep the original scans with the Pages assets for texture rebuilds.
+  // They are never loaded by the browser.
+  for (const { id } of catalog) {
+    await prepare(id, 'art')
+    for (const [name, hash] of Object.entries(assets(id))) {
+      const path = 'scenes/' + id + '/' + name
+      if (name.startsWith('art/')) {
+        const oid = git(['hash-object', '-w', '--', assetPath(id, name)])
+        git(['update-index', '--add', '--cacheinfo', '100644', oid, path], env)
+      }
+      if (git(['rev-parse', ':' + path], env) !== hash) throw Error('Asset changed during build ' + name)
+    }
+  }
   const tree = git([...opts, 'write-tree'], env)
   const paths = git(['ls-tree', '--name-only', tree]).split('\n')
   const expected = ['.nojekyll', 'assets', 'index.html', 'scenes'].sort()

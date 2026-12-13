@@ -2,10 +2,20 @@
 // Height gradients wrap at the border to avoid a light seam in the normal map.
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { artDir, mediaDir } from '../../../tools/paths.js'
+import { prepare, record } from '../../../tools/assets.js'
 import { random } from '../src/mesh.js'
 
 const size = 1024
-mkdirSync('media/maps', { recursive: true })
+await prepare('alderwick', 'art')
+const dir = join(mediaDir('alderwick'), 'maps')
+mkdirSync(dir, { recursive: true })
+const maps = []
+function output(name) {
+  maps.push('media/maps/' + name)
+  return join(dir, name)
+}
 const sources = [
   'stone',
   'metal',
@@ -20,7 +30,7 @@ const sources = [
   'bark'
 ]
 for (const [i, name] of sources.entries()) {
-  const src = sharp('art/' + name + '.png')
+  const src = sharp(join(artDir('alderwick'), name + '.png'))
   const { width, height } = await src.metadata()
   if (name === 'brick' || name === 'leaf') {
     const k = (i - 2) % 4,
@@ -38,7 +48,7 @@ for (const [i, name] of sources.entries()) {
   const save = (name, data, n, q) =>
     sharp(data, { raw: { width: size, height: size, channels: n } })
       .webp({ quality: q, alphaQuality: 92, effort: 5 })
-      .toFile('media/maps/' + name + '.webp')
+      .toFile(output(name + '.webp'))
   const foliage = name === 'birch' || name === 'leaf'
   await save(i, pixels, 4, foliage ? 90 : 94)
   if (foliage) continue
@@ -97,4 +107,6 @@ for (let k = 0; k < 3; k++) {
 }
 await sharp(noise, { raw: { width: size, height: size, channels: 3 } })
   .png()
-  .toFile('media/maps/noise.png')
+  .toFile(output('noise.png'))
+record('alderwick', maps)
+console.log('Wrote ' + dir)
