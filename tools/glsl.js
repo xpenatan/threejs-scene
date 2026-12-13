@@ -11,7 +11,7 @@ export function glsl() {
       if (!id.endsWith('.frag?wgsl')) return
       const input = id.slice(0, -5)
       this.addWatchFile(input)
-      const dir = mkdtempSync(join(tmpdir(), 'threej-scene-shader-'))
+      const dir = mkdtempSync(join(tmpdir(), 'threejs-scene-shader-'))
       try {
         copyFileSync(input, join(dir, 'source.frag'))
         execFileSync(

@@ -32,7 +32,7 @@ async function load(id, name, hash) {
       stdio: ['ignore', 'pipe', 'ignore']
     })
   } catch {
-    const url = 'https://raw.githubusercontent.com/xpenatan/threej-scene/gh-pages/scenes/' + id + '/' + name
+    const url = 'https://raw.githubusercontent.com/xpenatan/threejs-scene/gh-pages/scenes/' + id + '/' + name
     const response = await fetch(url, { signal: AbortSignal.timeout(60000) })
     if (!response.ok) throw Error('Could not load ' + name + ' from gh-pages (HTTP ' + response.status + ')')
     return Buffer.from(await response.arrayBuffer())
