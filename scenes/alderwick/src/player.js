@@ -20,7 +20,7 @@ export class Walker {
   }
   valid(x, z) {
     const r = 0.21
-    if (z < platform.start + 0.65 || z > platform.back || Math.abs(x) > platform.width - r) return false
+    if (z < platform.start + 0.65 || z > platform.back - r || Math.abs(x) > platform.width - r) return false
     if (z < platform.end + r && Math.abs(x) > platform.half - r) return false
     return !this.solids.some((o) => Math.abs(x - o.x) < o.w / 2 + r && Math.abs(z - o.z) < o.l / 2 + r)
   }

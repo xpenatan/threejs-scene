@@ -1,6 +1,6 @@
 export const seed = 407193
 export const sun = [0.7, 0.64, -0.68]
-export const platform = { half: 3, start: -38, end: 16.5, back: 23.25, width: 11.8 }
+export const platform = { half: 3, start: -38, end: 16.5, back: 23, width: 11.8 }
 export const bake = {
   maps: [
     // texels span the full rectangles, including half a texel at each edge

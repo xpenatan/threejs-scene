@@ -81,12 +81,14 @@ fn main_1() {
     var patchiness: vec3<f32>;
     var fine: vec3<f32>;
     var scan: vec4<f32>;
+    var local: i32;
     var nm: vec3<f32>;
     var lettering: vec4<f32>;
     var dx_2: vec2<f32>;
     var dy_2: vec2<f32>;
     var px: vec3<f32>;
     var py: vec3<f32>;
+    var local_1: f32;
     var base: vec3<f32>;
     var rough: f32 = 0.78f;
     var strength: f32 = 0.59f;
@@ -101,9 +103,15 @@ fn main_1() {
     var projection: vec2<f32>;
     var run: vec3<f32>;
     var seam: f32;
-    var local: f32;
-    var local_1: f32;
     var local_2: f32;
+    var local_3: f32;
+    var local_4: vec3<f32>;
+    var leaf: vec3<f32>;
+    var runoff: vec2<f32>;
+    var film: f32;
+    var dust: f32;
+    var local_5: f32;
+    var lichen: f32;
 
     let _e12 = tint_1;
     id = i32((_e12.w + 0.5f));
@@ -128,247 +136,347 @@ fn main_1() {
         layer = 0i;
     }
     let _e47 = id;
-    let _e50 = id;
-    if ((_e47 > 9i) && (_e50 != 14i)) {
+    if (_e47 == 5i) {
+        let _e50 = world_1;
+        coord = (_e50.xz * 1.31f);
+    }
+    let _e54 = id;
+    let _e57 = id;
+    if ((_e54 > 9i) && (_e57 != 14i)) {
         layer = 1i;
     }
-    let _e55 = id;
-    if (_e55 == 15i) {
-        let _e58 = coord;
-        coord = (_e58 * 0.23f);
+    let _e62 = id;
+    if (_e62 == 17i) {
+        layer = 10i;
     }
-    let _e61 = world_1;
-    let _e64 = world_1;
-    let _e68 = world_1;
-    let _e70 = world_1;
-    let _e76 = world_1;
-    weather = vec2<f32>((_e61.x + (0.48f * _e64.z)), ((_e68.z - (_e70.y * 1.19f)) + (0.14f * _e76.x)));
-    let _e82 = weather;
-    let _e85 = textureSample(noiseTex, repeatLinear, (_e82 * 0.056f));
-    patchiness = _e85.xyz;
-    let _e88 = weather;
-    let _e91 = textureSample(noiseTex, repeatLinear, (_e88 * 0.39f));
-    fine = _e91.xyz;
-    let _e94 = coord;
-    let _e95 = layer;
-    let _e99 = vec3<f32>(_e94.x, _e94.y, f32(_e95));
-    let _e103 = textureSample(paint, repeatLinear, _e99.xy, i32(_e99.z));
-    scan = _e103;
+    let _e66 = id;
+    if (_e66 == 15i) {
+        let _e69 = coord;
+        coord = (_e69 * 0.23f);
+    }
+    let _e72 = world_1;
+    let _e75 = world_1;
+    let _e79 = world_1;
+    let _e81 = world_1;
+    let _e87 = world_1;
+    weather = vec2<f32>((_e72.x + (0.48f * _e75.z)), ((_e79.z - (_e81.y * 1.19f)) + (0.14f * _e87.x)));
+    let _e93 = weather;
+    let _e96 = textureSample(noiseTex, repeatLinear, (_e93 * 0.056f));
+    patchiness = _e96.xyz;
+    let _e99 = weather;
+    let _e102 = textureSample(noiseTex, repeatLinear, (_e99 * 0.39f));
+    fine = _e102.xyz;
     let _e105 = coord;
-    let _e107 = layer;
-    let _e112 = vec3<f32>(_e105.x, _e105.y, f32(min(5i, _e107)));
-    let _e116 = textureSample(micro, repeatLinear, _e112.xy, i32(_e112.z));
-    nm = _e116.xyz;
-    let _e119 = uv_1;
-    let _e120 = textureSample(printSheet, repeatLinear, _e119);
-    lettering = _e120;
-    let _e122 = coord;
-    let _e123 = dpdx(_e122);
-    dx_2 = _e123;
-    let _e125 = coord;
-    let _e126 = dpdy(_e125);
-    dy_2 = _e126;
-    let _e128 = world_1;
-    let _e129 = dpdx(_e128);
-    px = _e129;
-    let _e131 = world_1;
-    let _e132 = dpdy(_e131);
-    py = _e132;
-    let _e134 = eye_1;
-    let _e138 = world_1;
-    if ((_e134.w > 0.5f) && (_e138.y < 0.012f)) {
+    let _e106 = layer;
+    let _e110 = vec3<f32>(_e105.x, _e105.y, f32(_e106));
+    let _e114 = textureSample(paint, repeatLinear, _e110.xy, i32(_e110.z));
+    scan = _e114;
+    let _e116 = coord;
+    let _e117 = id;
+    if (_e117 == 17i) {
+        local = 6i;
+    } else {
+        let _e122 = layer;
+        local = min(5i, _e122);
+    }
+    let _e125 = local;
+    let _e129 = vec3<f32>(_e116.x, _e116.y, f32(_e125));
+    let _e133 = textureSample(micro, repeatLinear, _e129.xy, i32(_e129.z));
+    nm = _e133.xyz;
+    let _e136 = uv_1;
+    let _e137 = uv_1;
+    let _e138 = dpdx(_e137);
+    let _e141 = uv_1;
+    let _e142 = dpdy(_e141);
+    let _e145 = textureSampleGrad(printSheet, repeatLinear, _e136, (_e138 * 0.68f), (_e142 * 0.68f));
+    lettering = _e145;
+    let _e147 = coord;
+    let _e148 = dpdx(_e147);
+    dx_2 = _e148;
+    let _e150 = coord;
+    let _e151 = dpdy(_e150);
+    dy_2 = _e151;
+    let _e153 = world_1;
+    let _e154 = dpdx(_e153);
+    px = _e154;
+    let _e156 = world_1;
+    let _e157 = dpdy(_e156);
+    py = _e157;
+    let _e159 = eye_1;
+    let _e163 = world_1;
+    if ((_e159.w > 0.5f) && (_e163.y < 0.012f)) {
         discard;
     }
-    let _e143 = plant;
-    let _e144 = scan;
-    if (_e143 && (_e144.w < 0.483f)) {
+    let _e168 = plant;
+    let _e169 = scan;
+    let _e171 = id;
+    if (_e171 == 6i) {
+        local_1 = 0.394f;
+    } else {
+        local_1 = 0.483f;
+    }
+    let _e177 = local_1;
+    if (_e168 && (_e169.w < _e177)) {
         discard;
     }
-    let _e149 = id;
-    let _e152 = lettering;
-    if ((_e149 == 10i) && (_e152.w < 0.5f)) {
+    let _e180 = id;
+    let _e183 = lettering;
+    if ((_e180 == 10i) && (_e183.w < 0.5f)) {
         discard;
     }
-    let _e157 = tint_1;
-    let _e159 = scan;
-    base = (_e157.xyz * _e159.xyz);
-    let _e167 = patchiness;
-    let _e171 = fine;
-    stain = ((_e167.x * 0.62f) + (_e171.z * 0.38f));
-    let _e177 = id;
-    if (_e177 == 0i) {
+    let _e188 = id;
+    let _e191 = uv_1;
+    let _e195 = fine;
+    let _e200 = nm;
+    let _e205 = fine;
+    if ((_e188 == 5i) && (_e191.x > (((0.21f + (0.46f * _e195.z)) + (0.49f * _e200.z)) + (0.09f * _e205.y)))) {
+        discard;
+    }
+    let _e211 = tint_1;
+    let _e213 = scan;
+    base = (_e211.xyz * _e213.xyz);
+    let _e221 = patchiness;
+    let _e225 = fine;
+    stain = ((_e221.x * 0.62f) + (_e225.z * 0.38f));
+    let _e231 = id;
+    if (_e231 == 0i) {
         {
-            let _e180 = patchiness;
-            let _e184 = fine;
-            let _e189 = patchiness;
-            level = (((_e180.y * 0.59f) + (_e184.x * 0.21f)) + (_e189.z * 0.2f));
-            let _e197 = level;
-            wet = smoothstep(0.34f, 0.53f, _e197);
-            let _e202 = level;
-            let _e204 = nm;
-            let _e211 = fine;
-            pool = smoothstep(0.545f, 0.569f, ((_e202 - (0.147f * (_e204.z - 0.53f))) + (0.039f * (_e211.z - 0.5f))));
-            let _e219 = pool;
-            let _e222 = nm;
-            pool = (_e219 * smoothstep(0.18f, 0.42f, _e222.z));
-            let _e226 = base;
-            let _e229 = wet;
-            let _e233 = stain;
-            base = (_e226 * (mix(1.06f, 0.66f, _e229) * mix(0.64f, 1.22f, _e233)));
-            let _e239 = wet;
-            rough = mix(0.77f, 0.39f, _e239);
-            let _e241 = rough;
-            let _e243 = pool;
-            rough = mix(_e241, 0.038f, _e243);
-            let _e247 = pool;
-            strength = mix(1.13f, 0.078f, _e247);
-            let _e249 = base;
-            let _e256 = patchiness;
-            let _e260 = nm;
-            base = mix(_e249, vec3<f32>(0.133f, 0.172f, 0.131f), vec3((smoothstep(0.61f, 0.84f, _e256.x) * (1f - _e260.z))));
+            let _e234 = patchiness;
+            let _e238 = fine;
+            let _e243 = patchiness;
+            level = (((_e234.y * 0.59f) + (_e238.x * 0.21f)) + (_e243.z * 0.2f));
+            let _e251 = level;
+            wet = smoothstep(0.34f, 0.53f, _e251);
+            let _e256 = level;
+            let _e258 = nm;
+            let _e265 = fine;
+            pool = smoothstep(0.545f, 0.569f, ((_e256 - (0.147f * (_e258.z - 0.53f))) + (0.039f * (_e265.z - 0.5f))));
+            let _e273 = pool;
+            let _e276 = nm;
+            pool = (_e273 * smoothstep(0.18f, 0.42f, _e276.z));
+            let _e280 = base;
+            let _e283 = wet;
+            let _e287 = stain;
+            base = (_e280 * (mix(1.06f, 0.66f, _e283) * mix(0.64f, 1.22f, _e287)));
+            let _e293 = wet;
+            rough = mix(0.77f, 0.39f, _e293);
+            let _e295 = rough;
+            let _e297 = pool;
+            rough = mix(_e295, 0.038f, _e297);
+            let _e301 = pool;
+            strength = mix(1.13f, 0.078f, _e301);
+            let _e303 = base;
+            let _e310 = patchiness;
+            let _e314 = nm;
+            base = mix(_e303, vec3<f32>(0.133f, 0.172f, 0.131f), vec3((smoothstep(0.61f, 0.84f, _e310.x) * (1f - _e314.z))));
         }
     } else {
-        let _e266 = id;
-        let _e269 = id;
-        if ((_e266 == 1i) || (_e269 == 13i)) {
+        let _e320 = id;
+        let _e323 = id;
+        if ((_e320 == 1i) || (_e323 == 13i)) {
             {
-                let _e275 = scan;
-                let _e277 = scan;
-                let _e281 = fine;
-                flake = smoothstep(0.192f, 0.377f, ((_e275.x - _e277.z) + (0.19f * (_e281.y - 0.5f))));
-                let _e289 = flake;
-                let _e293 = nm;
-                let _e296 = patchiness;
-                rust = max(_e289, (1f - smoothstep(0.17f, 0.42f, (_e293.z + (0.16f * _e296.z)))));
-                let _e304 = tint_1;
-                let _e307 = nm;
-                alloy = (_e304.xyz * (0.105f + (_e307.z * 1.18f)));
-                let _e316 = nm;
-                let _e321 = nm;
-                let _e327 = fine;
-                chip = smoothstep(0.43f, 0.63f, ((abs((_e316.x - 0.5f)) + abs((_e321.y - 0.5f))) + (_e327.y * 0.28f)));
-                let _e334 = alloy;
-                let _e339 = chip;
-                alloy = mix(_e334, vec3<f32>(0.72f, 0.635f, 0.52f), vec3(_e339));
-                let _e342 = alloy;
-                let _e343 = scan;
-                let _e350 = rust;
-                base = mix(_e342, (_e343.xyz * vec3<f32>(0.82f, 0.61f, 0.43f)), vec3(_e350));
-                let _e353 = base;
-                let _e356 = stain;
-                base = (_e353 * (0.49f + (0.85f * _e356)));
-                let _e360 = world_1;
-                let _e362 = world_1;
-                let _e365 = world_1;
-                projection = vec2<f32>((_e360.x + _e362.z), -(_e365.y));
-                let _e370 = projection;
-                let _e376 = textureSampleLevel(noiseTex, repeatLinear, (_e370 * vec2<f32>(3.1f, 0.117f)), 1.1f);
-                run = _e376.xyz;
-                let _e381 = world_1;
-                let _e391 = world_1;
-                seam = (exp((-4.1f * abs((_e381.y - 0.99f)))) + (0.75f * exp((-3.7f * abs((_e391.y - 2.5f))))));
-                let _e401 = base;
-                let _e404 = seam;
-                let _e408 = run;
-                base = (_e401 * (1f - ((0.54f * _e404) * smoothstep(0.33f, 0.75f, _e408.x))));
-                let _e414 = base;
-                let _e422 = patchiness;
-                let _e424 = fine;
-                base = mix(_e414, vec3<f32>(0.16f, 0.15f, 0.09f), vec3((0.56f * smoothstep(0.61f, 0.86f, (_e422.z + (_e424.y * 0.118f))))));
-                let _e433 = id;
-                if (_e433 == 13i) {
-                    local = 0.31f;
+                let _e329 = scan;
+                let _e331 = scan;
+                let _e335 = fine;
+                flake = smoothstep(0.192f, 0.377f, ((_e329.x - _e331.z) + (0.19f * (_e335.y - 0.5f))));
+                let _e343 = flake;
+                let _e347 = nm;
+                let _e350 = patchiness;
+                rust = max(_e343, (1f - smoothstep(0.17f, 0.42f, (_e347.z + (0.16f * _e350.z)))));
+                let _e358 = tint_1;
+                let _e361 = nm;
+                alloy = (_e358.xyz * (0.105f + (_e361.z * 1.18f)));
+                let _e370 = nm;
+                let _e375 = nm;
+                let _e381 = fine;
+                chip = smoothstep(0.43f, 0.63f, ((abs((_e370.x - 0.5f)) + abs((_e375.y - 0.5f))) + (_e381.y * 0.28f)));
+                let _e388 = alloy;
+                let _e393 = chip;
+                alloy = mix(_e388, vec3<f32>(0.72f, 0.635f, 0.52f), vec3(_e393));
+                let _e396 = alloy;
+                let _e397 = scan;
+                let _e404 = rust;
+                base = mix(_e396, (_e397.xyz * vec3<f32>(0.82f, 0.61f, 0.43f)), vec3(_e404));
+                let _e407 = base;
+                let _e410 = stain;
+                base = (_e407 * (0.49f + (0.85f * _e410)));
+                let _e414 = world_1;
+                let _e416 = world_1;
+                let _e419 = world_1;
+                projection = vec2<f32>((_e414.x + _e416.z), -(_e419.y));
+                let _e424 = projection;
+                let _e430 = textureSampleLevel(noiseTex, repeatLinear, (_e424 * vec2<f32>(3.1f, 0.117f)), 1.1f);
+                run = _e430.xyz;
+                let _e435 = world_1;
+                let _e445 = world_1;
+                seam = (exp((-4.1f * abs((_e435.y - 0.99f)))) + (0.75f * exp((-3.7f * abs((_e445.y - 2.5f))))));
+                let _e455 = base;
+                let _e458 = seam;
+                let _e462 = run;
+                base = (_e455 * (1f - ((0.54f * _e458) * smoothstep(0.33f, 0.75f, _e462.x))));
+                let _e468 = base;
+                let _e476 = patchiness;
+                let _e478 = fine;
+                base = mix(_e468, vec3<f32>(0.16f, 0.15f, 0.09f), vec3((0.56f * smoothstep(0.61f, 0.86f, (_e476.z + (_e478.y * 0.118f))))));
+                let _e487 = id;
+                if (_e487 == 13i) {
+                    local_2 = 0.31f;
                 } else {
-                    local = 0.49f;
+                    local_2 = 0.49f;
                 }
-                let _e439 = local;
-                let _e441 = rust;
-                let _e445 = stain;
-                rough = clamp(((_e439 + (0.36f * _e441)) + (0.15f * _e445)), 0.1f, 0.98f);
-                let _e451 = id;
-                if (_e451 == 13i) {
-                    local_1 = 0.22f;
+                let _e493 = local_2;
+                let _e495 = rust;
+                let _e499 = stain;
+                rough = clamp(((_e493 + (0.36f * _e495)) + (0.15f * _e499)), 0.1f, 0.98f);
+                let _e505 = id;
+                if (_e505 == 13i) {
+                    local_3 = 0.22f;
                 } else {
-                    local_1 = 0.51f;
+                    local_3 = 0.51f;
                 }
-                let _e457 = local_1;
-                strength = _e457;
+                let _e511 = local_3;
+                strength = _e511;
             }
         } else {
-            let _e458 = plant;
-            if _e458 {
+            let _e512 = plant;
+            if _e512 {
                 {
-                    let _e459 = base;
-                    let _e466 = patchiness;
-                    base = (_e459 * (vec3<f32>(0.981f, 0.954f, 1.02f) * mix(0.59f, 1.21f, _e466.y)));
-                    let _e471 = id;
-                    let _e474 = id;
-                    if ((_e471 == 8i) || (_e474 == 9i)) {
-                        let _e478 = base;
-                        let _e483 = uv_1;
-                        base = (_e478 * mix(1.08f, 0.58f, smoothstep(0.46f, 1f, _e483.y)));
+                    let _e513 = base;
+                    let _e520 = patchiness;
+                    base = (_e513 * (vec3<f32>(0.981f, 0.954f, 1.02f) * mix(0.59f, 1.21f, _e520.y)));
+                    let _e525 = id;
+                    let _e528 = id;
+                    if ((_e525 == 8i) || (_e528 == 9i)) {
+                        let _e532 = base;
+                        let _e537 = uv_1;
+                        base = (_e532 * mix(1.02f, 0.57f, smoothstep(0.41f, 0.96f, _e537.y)));
                     }
-                    let _e488 = N_2;
-                    let _e497 = fine;
-                    N_2 = normalize((((_e488 * 0.48f) + vec3<f32>(0f, 0.66f, 0f)) + (0.32f * (_e497 - vec3(0.5f)))));
+                    let _e542 = id;
+                    if (_e542 == 7i) {
+                        let _e545 = base;
+                        base = (_e545 * vec3<f32>(0.9f, 0.94f, 1.04f));
+                    }
+                    let _e551 = id;
+                    if (_e551 == 6i) {
+                        {
+                            let _e554 = base;
+                            let _e557 = scan;
+                            base = (_e554 / vec3(mix(0.48f, 1f, _e557.w)));
+                            let _e562 = base;
+                            base = (_e562 * vec3<f32>(0.84f, 0.94f, 1.11f));
+                            let _e568 = normal_1;
+                            if (_e568.y < 0f) {
+                                let _e572 = normal_1;
+                                local_4 = -(_e572);
+                            } else {
+                                let _e574 = normal_1;
+                                local_4 = _e574;
+                            }
+                            let _e576 = local_4;
+                            leaf = _e576;
+                            let _e578 = leaf;
+                            let _e587 = fine;
+                            N_2 = normalize((((_e578 * 0.68f) + vec3<f32>(0f, 0.42f, 0f)) + (0.51f * (_e587 - vec3(0.5f)))));
+                        }
+                    } else {
+                        {
+                            let _e594 = N_2;
+                            let _e603 = fine;
+                            N_2 = normalize((((_e594 * 0.48f) + vec3<f32>(0f, 0.66f, 0f)) + (0.32f * (_e603 - vec3(0.5f)))));
+                        }
+                    }
                     strength = 0f;
                 }
             } else {
-                let _e505 = id;
-                if (_e505 == 10i) {
+                let _e611 = id;
+                if (_e611 == 10i) {
                     {
-                        let _e508 = lettering;
-                        let _e512 = stain;
-                        let _e518 = nm;
-                        base = ((_e508.xyz * (0.76f + (0.37f * _e512))) * (0.83f + (0.24f * _e518.z)));
+                        let _e614 = lettering;
+                        let _e618 = stain;
+                        let _e624 = nm;
+                        base = ((_e614.xyz * (0.76f + (0.37f * _e618))) * (0.83f + (0.24f * _e624.z)));
                         rough = 0.47f;
                         strength = 0.1f;
                     }
                 } else {
-                    let _e525 = id;
-                    let _e528 = id;
-                    if ((_e525 == 11i) || (_e528 == 12i)) {
+                    let _e631 = id;
+                    let _e634 = id;
+                    if ((_e631 == 11i) || (_e634 == 12i)) {
                         {
-                            let _e532 = tint_1;
-                            let _e536 = nm;
-                            let _e543 = stain;
-                            base = ((_e532.xyz * (0.63f + (0.62f * _e536.z))) * (0.77f + (0.37f * _e543)));
-                            let _e547 = id;
-                            if (_e547 == 11i) {
-                                local_2 = 0.076f;
+                            let _e638 = world_1;
+                            let _e640 = world_1;
+                            let _e643 = world_1;
+                            runoff = (vec2<f32>((_e638.x + _e640.z), -(_e643.y)) * vec2<f32>(3.3f, 0.21f));
+                            let _e652 = runoff;
+                            let _e654 = textureSampleLevel(noiseTex, repeatLinear, _e652, 1.8f);
+                            film = _e654.x;
+                            let _e660 = stain;
+                            let _e663 = nm;
+                            let _e668 = film;
+                            dust = smoothstep(0.39f, 0.71f, (((0.36f * _e660) + (0.32f * _e663.z)) + (0.32f * _e668)));
+                            let _e673 = tint_1;
+                            let _e677 = nm;
+                            let _e684 = stain;
+                            base = ((_e673.xyz * (0.62f + (0.54f * _e677.z))) * (0.78f + (0.31f * _e684)));
+                            let _e688 = base;
+                            let _e693 = dust;
+                            base = mix(_e688, vec3<f32>(0.52f, 0.46f, 0.36f), vec3((_e693 * 0.16f)));
+                            let _e698 = id;
+                            if (_e698 == 11i) {
+                                let _e703 = dust;
+                                local_5 = (0.025f + (0.075f * _e703));
                             } else {
-                                local_2 = 0.043f;
+                                local_5 = 0.043f;
                             }
-                            let _e553 = local_2;
-                            strength = _e553;
-                            let _e556 = stain;
-                            rough = (0.11f + (0.2f * _e556));
+                            let _e708 = local_5;
+                            strength = _e708;
+                            let _e711 = dust;
+                            rough = (0.085f + (0.29f * _e711));
                         }
                     } else {
-                        let _e559 = id;
-                        if (_e559 >= 15i) {
+                        let _e714 = id;
+                        if (_e714 == 17i) {
                             {
-                                let _e562 = tint_1;
-                                let _e566 = nm;
-                                base = (_e562.xyz * (0.6f + (0.5f * _e566.z)));
-                                strength = 0.21f;
-                                let _e572 = id;
-                                let _e575 = uv_1;
-                                let _e583 = uv_1;
-                                if (((_e572 == 15i) && (fract((_e575.y * 25f)) < 0.32f)) && (abs((_e583.x - 0.5f)) < 0.387f)) {
-                                    let _e591 = base;
-                                    base = (_e591 * 0.51f);
-                                }
+                                let _e717 = base;
+                                let _e720 = stain;
+                                base = (_e717 * (0.83f + (0.5f * _e720)));
+                                let _e727 = fine;
+                                let _e731 = patchiness;
+                                let _e737 = world_1;
+                                lichen = smoothstep(0.6f, 0.79f, (((0.32f * _e727.z) + (0.68f * _e731.y)) - (0.12f * max(0f, (_e737.y - 1f)))));
+                                let _e746 = base;
+                                let _e747 = base;
+                                let _e753 = lichen;
+                                base = mix(_e746, (_e747 * vec3<f32>(0.62f, 0.92f, 0.41f)), vec3(_e753));
+                                strength = 0.98f;
+                                rough = 0.89f;
                             }
                         } else {
-                            {
-                                let _e594 = base;
-                                let _e597 = stain;
-                                base = (_e594 * (0.69f + (0.51f * _e597)));
-                                let _e601 = id;
-                                if (_e601 == 3i) {
-                                    let _e604 = base;
-                                    base = (_e604 * 1.43f);
+                            let _e758 = id;
+                            if (_e758 >= 15i) {
+                                {
+                                    let _e761 = tint_1;
+                                    let _e765 = nm;
+                                    base = (_e761.xyz * (0.6f + (0.5f * _e765.z)));
+                                    strength = 0.21f;
+                                    let _e771 = id;
+                                    let _e774 = uv_1;
+                                    let _e782 = uv_1;
+                                    if (((_e771 == 15i) && (fract((_e774.y * 25f)) < 0.32f)) && (abs((_e782.x - 0.5f)) < 0.387f)) {
+                                        let _e790 = base;
+                                        base = (_e790 * 0.51f);
+                                    }
+                                }
+                            } else {
+                                {
+                                    let _e793 = base;
+                                    let _e796 = stain;
+                                    base = (_e793 * (0.69f + (0.51f * _e796)));
+                                    let _e800 = id;
+                                    if (_e800 == 3i) {
+                                        let _e803 = base;
+                                        base = (_e803 * 1.43f);
+                                    }
                                 }
                             }
                         }
@@ -377,23 +485,23 @@ fn main_1() {
             }
         }
     }
-    let _e607 = N_2;
-    let _e608 = px;
-    let _e609 = py;
-    let _e610 = dx_2;
-    let _e611 = dy_2;
-    let _e612 = nm;
-    let _e619 = strength;
-    let _e621 = bump(_e607, _e608, _e609, _e610, _e611, (((_e612.xy * 2f) - vec2(1f)) * _e619));
-    N_2 = _e621;
-    let _e622 = base;
-    let _e627 = clamp(_e622, vec3(0f), vec3(1f));
-    let _e628 = rough;
-    color = vec4<f32>(_e627.x, _e627.y, _e627.z, _e628);
-    let _e633 = N_2;
-    let _e638 = ((_e633 * 0.5f) + vec3(0.5f));
-    let _e639 = id;
-    packedNormal = vec4<f32>(_e638.x, _e638.y, _e638.z, (f32(_e639) / 255f));
+    let _e806 = N_2;
+    let _e807 = px;
+    let _e808 = py;
+    let _e809 = dx_2;
+    let _e810 = dy_2;
+    let _e811 = nm;
+    let _e818 = strength;
+    let _e820 = bump(_e806, _e807, _e808, _e809, _e810, (((_e811.xy * 2f) - vec2(1f)) * _e818));
+    N_2 = _e820;
+    let _e821 = base;
+    let _e826 = clamp(_e821, vec3(0f), vec3(1f));
+    let _e827 = rough;
+    color = vec4<f32>(_e826.x, _e826.y, _e826.z, _e827);
+    let _e832 = N_2;
+    let _e837 = ((_e832 * 0.5f) + vec3(0.5f));
+    let _e838 = id;
+    packedNormal = vec4<f32>(_e837.x, _e837.y, _e837.z, (f32(_e838) / 255f));
     return;
 }
 

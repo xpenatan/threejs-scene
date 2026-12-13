@@ -1,4 +1,5 @@
 import { V, M, random } from './mesh.js'
+import { fern } from './fronds.js'
 import { seed } from './layout.js'
 
 // Narrow bent blades and seed stalks break up the scanned clumps at eye level.
@@ -52,55 +53,65 @@ export function regrowth(g) {
     const x = R(-2.49, 2.51)
     for (let j = 0; j < 8; j++) shoot(V(x + R(-0.04, 0.04), 0.003, z), R(0.017, 0.093))
   }
-  // The distant ground rises out of the track bed and hides the horizon.
+  // The approach remains open between the trees. Keep individual shrubs
+  // small enough to see ballast, sleepers and the viaduct through the gaps.
   for (let j = 0; j < 48; j++) {
     const z = -39 - j
-    const h = (t) => Math.max(0, t - 7) * 0.14
-    const p = (x, a) => V(x, -0.996 + h(j + a), z - a)
-    g.quad(p(-37, 0), p(37, 0), p(37, 1), p(-37, 1), 0x92ab7f, M.MOSS, 3.2)
-    for (let i = 0; i < 42; i++) {
-      const l = R(1.83, 5.21),
-        x = R(-31, 31)
+    const h = (t) => Math.max(0, t - 24) * 0.22
+    const p = (x, a) => V(x, -1.01 + h(j + a), z - a)
+    g.face([p(-37, 0), p(37, 0), p(37, 1), p(-37, 1)], V(0, 1, 0), 0x92ab7f, M.MOSS, [0, 0, 0, 0, 0, 0, 0, 0])
+    for (let i = 0; i < 32; i++) {
+      const x = R(-18, 18)
+      const open = j < 25 && Math.abs(x) < 10.4
+      const rails = Math.min(Math.abs(Math.abs(x) - 4.82), Math.abs(Math.abs(x) - 9.14)) < 1.1
+      const l = open ? R(0.15, rails ? 0.58 : 1.35) : R(0.45, 3.14)
+      const mat = l > 1.18 ? M.CROWN : R() < 0.44 ? M.FERN : M.GRASS
+      for (let a = 0; a < 2; a++)
+        g.card(
+          x,
+          h(j) + l * 0.44 - 1,
+          z + R(-0.39, 0.39),
+          l * 1.17,
+          l,
+          R(-1, 1) + a * 1.57,
+          mat,
+          pick([0xa6c391, 0xb5b17b, 0xc1cd82]),
+          R(-0.4, 0.32) * l,
+          R(-0.21, 0.21)
+        )
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 620; i++) {
+      const l = R(0.72, 3.34)
       g.card(
-        x,
-        h(j) + l * 0.46 - 1,
-        z,
-        l * 1.7,
+        s * R(13.58, 25),
+        l * 0.43 - 1.01,
+        R(-42, 35),
+        l * 1.34,
         l,
-        R(-0.7, 0.7),
+        R(0.59, 2.39),
         M.CROWN,
-        0x9aaf7b,
-        R(-0.86, 0.67),
-        R(-0.28, 0.28)
+        0xbdd991,
+        R(-0.63, 0.58)
       )
     }
   }
-  for (const s of [-1, 1])
-    for (let j = 0; j < 560; j++) {
-      const l = R(1.32, 5.93),
-        z = R(-57, 39)
-      g.card(s * R(14, 24), l * 0.46 - 0.93, z, l * 1.6, l, R(0.86, 2.17), M.CROWN, 0x9ca76a, R(-0.63, 0.58))
-    }
+  const blades = random(seed + 111)
   // Climbing stems, foliage and collapsed luggage behind the ticket hall.
-  for (const x of [-10.93, -7.38, -4.83, -1.53, 5.13, 8.37, 11.28]) {
+  for (const x of [-11.03, -6.48, -4.96, -1.53, 5.13, 6.35, 11.24]) {
     const h = R(1.11, 4.56)
     for (let i = 0; i < 26; i++) {
       const u = x + R(-0.94, 0.94),
         l = R(0.35, 1.25)
-      g.card(
-        u,
-        l * 0.45,
-        R(22.32, 23.19),
-        l,
-        l,
-        R(-1.48, 1.48),
-        i % 2 ? M.FERN : M.GRASS,
-        0xb4c289,
-        R(-0.13, 0.13)
-      )
+      const z = R(22.32, 23.19),
+        a = R(-1.48, 1.48),
+        lean = R(-0.13, 0.13)
+      if (i % 6 === 0) fern(g, V(u, 0.006, z), l, blades)
+      else if (i % 3 === 0) g.card(u, l * 0.32, z, l * 0.68, l * 0.77, a, M.GRASS, 0xa6b58d, lean)
     }
     for (let i = 0; i < 4; i++) {
-      const l = h * R(0.61, 1.2)
+      const l = Math.min(Math.abs(x) < 5.8 ? 0.93 : 1.49, h * R(0.61, 1.2))
       g.card(x + R(-0.55, 0.55), 6.71 - l * 0.5, 22.93, l * 0.48, l, 0, M.IVY, 0xb8c890)
     }
   }

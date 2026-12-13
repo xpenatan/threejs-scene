@@ -12,8 +12,14 @@
   let h=f.lastVP*vec4f(p,1.);
   let uv=clipUV(h);
   let old=textureSampleLevel(history,filtered,uv,0.);
-  var weight=.72;
-  if(f.settings.y<.5||h.w<=0.||any(abs(uv-.5)>vec2f(.5))||abs(old.a-now.a)>.088+now.a*.04){
+  // At leaf silhouettes a subpixel jitter can change depth by tens of
+  // metres. Accumulate coverage on stationary edges but reject a displaced
+  // foreground when the camera moves across it.
+  let motion=length((uv-v.uv)*f.size.xy);
+  let mismatch=abs(old.a-now.a)>.075+now.a*.033;
+  var weight=mix(.746,.62,smoothstep(1.,9.,motion));
+  if(mismatch){weight*=.91*(1.-smoothstep(1.4,3.,motion));}
+  if(f.settings.y<.5||h.w<=0.||any(abs(uv-.5)>vec2f(.5))){
     weight=0.;
   }
   var lo=now.rgb;
@@ -62,7 +68,9 @@ fn emulsion(value:vec3f)->vec3f{
   let d=1.3/f.size.xy;
   let blurred=.25*(textureSampleLevel(current,filtered,uv+d,0.).rgb+textureSampleLevel(current,filtered,uv-d,0.).rgb+
     textureSampleLevel(current,filtered,uv+d*vec2f(-1.,1.),0.).rgb+textureSampleLevel(current,filtered,uv-d*vec2f(-1.,1.),0.).rgb);
-  let center=raw+clamp(.68*(raw-blurred),-raw*.31,raw*.57);
+  let contrast=abs(luminance(raw)-luminance(blurred))/max(.03,luminance(raw)+luminance(blurred));
+  let edge=mix(.72,.39,smoothstep(.24,.7,contrast));
+  let center=raw+clamp(edge*(raw-blurred),-raw*.21,raw*.38);
   let halo=textureSampleLevel(glow,filtered,uv,1.5).rgb*.023+
            textureSampleLevel(glow,filtered,uv,3.75).rgb*.044+
            textureSampleLevel(glow,filtered,uv,5.15).rgb*.061;

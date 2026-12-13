@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, renameSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { exportScene } from './export.js'
@@ -20,7 +20,7 @@ const { cells } = buildStation()
 const v = bake.volume
 const { scene, triangles } = await exportScene(cells)
 writeFileSync('.cache/station.bin', scene)
-const dst = fast ? '.cache/preview.bin' : verify ? '.cache/verify.bin' : 'media/indirect.bin'
+const dst = fast ? '.cache/preview.bin' : verify ? '.cache/verify.bin' : '.cache/indirect.bin'
 run(exe, ['.cache/station.bin', dst, String(samples)])
 const bin = readFileSync(dst)
 const count = bake.maps.reduce((n, m) => n + m.w * m.h * 4, 0) + v.dims.reduce((a, b) => a * b) * 8
@@ -38,5 +38,8 @@ const manifest = {
 }
 if (verify && manifest.output !== hash(readFileSync('media/indirect.bin')))
   throw Error('Different irradiance output')
-if (!fast && !verify) writeFileSync('art/bake.json', JSON.stringify(manifest, null, 2) + '\n')
+if (!fast && !verify) {
+  renameSync(dst, 'media/indirect.bin')
+  writeFileSync('art/bake.json', JSON.stringify(manifest, null, 2) + '\n')
+}
 console.log(manifest)

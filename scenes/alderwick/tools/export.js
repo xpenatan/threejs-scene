@@ -18,12 +18,14 @@ export async function exportScene(cells) {
   data.set([...header, triangles])
   let offset = header.length + 1
   const base = [
-    0.26, 0.48, 0.18, 0.21, 0.124, 0.144, 0.24, 0.19, 0.27, 0.24, 0.24, 0.086, 0.48, 0.55, 0.35, 0.67, 0.3
+    0.26, 0.48, 0.18, 0.21, 0.124, 0.144, 0.24, 0.19, 0.27, 0.24, 0.24, 0.086, 0.48, 0.55, 0.35, 0.67, 0.3,
+    0.23
   ]
   for (const { vertices: a, indices } of cells) {
     for (let i = 0; i < indices.length; i += 3) {
       const first = indices[i] * STRIDE,
         id = a[first + 11]
+      if (!Number.isFinite(base[id])) throw Error('Unknown material in lighting export ' + id)
       for (let j = i; j < i + 3; j++) {
         const p = indices[j] * STRIDE
         for (const k of [0, 1, 2, 6, 7]) data[offset++] = a[p + k]
@@ -32,7 +34,19 @@ export async function exportScene(cells) {
       data[offset++] = id
     }
   }
-  const alpha = await sharp('art/leaf.png').resize(512, 512).extractChannel(3).raw().toBuffer()
+  // The tracer packs the four masked GPU materials into a 2 by 2 sheet.
+  const alpha = Buffer.alloc(512 * 512)
+  for (let i = 0; i < 4; i++) {
+    const mask = await sharp('media/maps/' + (i + 6) + '.webp')
+      .resize(256, 256)
+      .extractChannel(3)
+      .raw()
+      .toBuffer()
+    for (let y = 0; y < 256; y++) {
+      const dest = (y + 256 * (i >> 1)) * 512 + 256 * (i % 2)
+      mask.copy(alpha, dest, y * 256, (y + 1) * 256)
+    }
+  }
   const scene = Buffer.concat([Buffer.from(data.buffer), alpha])
 
   return { scene, triangles }

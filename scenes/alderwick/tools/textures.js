@@ -1,4 +1,4 @@
-// Produce square GPU array layers from the four source scans.
+// Produce square GPU array layers from the source scans.
 // Height gradients wrap at the border to avoid a light seam in the normal map.
 import sharp from 'sharp'
 import { mkdirSync } from 'node:fs'
@@ -6,10 +6,23 @@ import { random } from '../src/mesh.js'
 
 const size = 1024
 mkdirSync('media/maps', { recursive: true })
-for (let i = 0; i < 10; i++) {
-  const src = sharp('art/' + (i === 0 ? 'stone' : i === 1 ? 'metal' : i < 6 ? 'brick' : 'leaf') + '.png')
+const sources = [
+  'stone',
+  'metal',
+  'brick',
+  'brick',
+  'brick',
+  'brick',
+  'birch',
+  'leaf',
+  'leaf',
+  'leaf',
+  'bark'
+]
+for (const [i, name] of sources.entries()) {
+  const src = sharp('art/' + name + '.png')
   const { width, height } = await src.metadata()
-  if (i >= 2) {
+  if (name === 'brick' || name === 'leaf') {
     const k = (i - 2) % 4,
       edge = i >= 6 ? 0 : 4
     const w = width >> 1,
@@ -26,8 +39,10 @@ for (let i = 0; i < 10; i++) {
     sharp(data, { raw: { width: size, height: size, channels: n } })
       .webp({ quality: q, alphaQuality: 92, effort: 5 })
       .toFile('media/maps/' + name + '.webp')
-  await save(i, pixels, 4, i >= 6 ? 90 : 94)
-  if (i >= 6) continue
+  const foliage = name === 'birch' || name === 'leaf'
+  await save(i, pixels, 4, foliage ? 90 : 94)
+  if (foliage) continue
+  const normalIndex = name === 'bark' ? 6 : i
   const h = new Float32Array(size * size)
   const normal = Buffer.alloc(h.length * 3)
   for (let j = 0; j < h.length; j++) {
@@ -35,7 +50,7 @@ for (let i = 0; i < 10; i++) {
     h[j] = (pixels[k] * 0.23 + pixels[k + 1] * 0.66 + pixels[k + 2] * 0.11) / 255
   }
   const f = (x, y) => h[(y & 1023) * size + (x & 1023)]
-  const gain = [1.31, 0.69, 1.17, 0.66, 1.64, 0.87][i]
+  const gain = [1.31, 0.69, 1.17, 0.66, 1.64, 0.87, 1.26][normalIndex]
   const pack = (x) => Math.max(0, Math.min(255, Math.round(127.5 + x * 127.5)))
   for (let j = 0; j < h.length; j++) {
     const x = j % size,
@@ -47,7 +62,7 @@ for (let i = 0; i < 10; i++) {
     normal[j * 3 + 1] = pack(dv / len)
     normal[j * 3 + 2] = Math.round(255 * h[j])
   }
-  await save('n' + i, normal, 3, 91)
+  await save('n' + normalIndex, normal, 3, 91)
 }
 const R = random(509),
   noise = Buffer.alloc(size * size * 3)

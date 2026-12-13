@@ -146,6 +146,7 @@ function roof(g) {
 }
 
 function sides(g) {
+  const R = random(seed + 682)
   for (const s of [-1, 1]) {
     const x = s * 12.15
     g.box(x, 0.32, -5, 0.36, 2.8, 60, 0xc2b4a4, BRICK, null, 2.5)
@@ -153,7 +154,7 @@ function sides(g) {
     g.box(x, 6.65, -5, 0.65, 0.43, 60, 0x796559, WALL)
     for (let i = 0; i < 10; i++) {
       const z = -31.5 + i * 6
-      g.box(x, 3.1, z - 3, 0.85, 7.9, 0.85, 0xd8cfb9, BRICK, null, 2.5)
+      g.box(x, 3.1, z - 3, 0.85, 7.9, 1.024, 0xd8cfb9, BRICK, null, 2.5)
       for (const y of [1.76, 4.4, 6.15]) g.box(x, y, z - 3, 1.06, 0.23, 1.06, stone, WALL)
       const p = (u, y) => V(x, y, z + u)
       const rad = 2.51
@@ -169,7 +170,27 @@ function sides(g) {
       for (let j = -4; j <= 4; j++) g.beam(p(j * 0.55, 1.85), p(j * 0.55, 4), 0.055, 0.062, iron)
       g.beam(p(-2.54, 4), p(2.54, 4), 0.13, 0.14, iron)
       g.beam(p(-2.54, 2.9), p(2.54, 2.9), 0.045, 0.055, iron)
-      if (s < 0) g.quad(p(-2.5, 1.8), p(2.5, 1.8), p(2.5, 6.5), p(-2.5, 6.5), 0x879ca1, PANE)
+      // Keep fragments in individual frames. Most openings now look
+      // through to the trees, including the west-facing fanlights.
+      for (let j = -4; j < 4; j++) {
+        for (const y of [1.875, 2.9]) {
+          const u = j * 0.55,
+            top = y === 2.9 ? 4 : 2.9
+          const a = p(u, y),
+            b = p(u + 0.55, y),
+            c = p(u + 0.55, top),
+            d = p(u, top)
+          const tint = R() < 0.38 ? 0x99b0ae : 0xb6bcae
+          const condition = R()
+          if (condition < (s < 0 ? 0.21 : 0.04)) g.quad(a, b, c, d, tint, PANE)
+          else if (condition < 0.53) {
+            const point = a.clone().lerp(b, R(0.28, 1))
+            const shard = a.clone().lerp(d, R(0.12, 0.81))
+            const normal = V(-s, 0, 0)
+            g.face([a, point, shard], normal, tint, PANE)
+          }
+        }
+      }
     }
   }
 }
@@ -197,13 +218,17 @@ function endwalls(g) {
     for (const d of [-1, 1]) g.box(x + d * 1.31, 1.65, 23.4, 0.12, 3.3, 0.33, iron)
     if (i !== 0) {
       g.box(x, 1.1, 23.25, 2.64, 0.12, 0.51, 0x977758, WOOD)
+      g.box(x, 3.65, 23.402, 2.01, 0.41, 0.114, iron)
       g.label(x, 3.65, 23.34, 1.98, 0.38, 10, pi)
       g.block(x, 23.35, 2.88, 0.7)
     }
   }
   g.box(0, 5.14, 23.49, 11.6, 1.35, 0.24, iron)
   g.label(0, 5.14, 23.36, 11.39, 1.19, 3, pi)
-  for (const d of [-1, 1]) g.label(d * 8.56, 5.12, 23.74, 3.55, 1.68, 7, pi)
+  for (const d of [-1, 1]) {
+    g.box(d * 8.56, 5.12, 23.492, 3.61, 1.74, 0.24, iron)
+    g.label(d * 8.56, 5.12, 23.36, 3.55, 1.68, 7, pi)
+  }
 }
 export function hall(g) {
   foundation(g)

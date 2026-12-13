@@ -73,6 +73,19 @@ function car(g, x, z, paint, cab, index) {
       -0.24 + 0.25 * Math.sin(t)
     )
   }
+  function cap(a, b, sign, color) {
+    const low = (p) => V(p.x, 2.5, p.z)
+    const face = [a, b]
+    if (b.y > 2.5) face.push(low(b))
+    if (a.y > 2.5) face.push(low(a))
+    g.face(
+      face,
+      V(0, 0, sign),
+      color,
+      PAINT,
+      face.flatMap((p) => [p.x * 0.5, -p.y * 0.5])
+    )
+  }
   for (let i = 0; i < 24; i++) {
     const a = roof(i, 0),
       b = roof(i + 1, 0)
@@ -85,8 +98,8 @@ function car(g, x, z, paint, cab, index) {
     }
     const u = roof(i, pi / 2),
       v = roof(i + 1, pi / 2)
-    g.quad(v, u, V(u.x, 2.5, u.z), V(v.x, 2.5, v.z), 0x797064)
-    g.quad(back(a), back(b), V(b.x, 2.5, z - L), V(a.x, 2.5, z - L), 0x564d43)
+    cap(v, u, 1, 0x797064)
+    cap(back(a), back(b), -1, 0x564d43)
   }
   box(0, -0.46, -L / 2, 2.86, 0.32, L - 0.18, black)
   box(0, 1.04, -L - 0.19, 2.7, 2.72, 0.36, black)
@@ -131,7 +144,10 @@ function car(g, x, z, paint, cab, index) {
         box(s * 1.636, 0.362, d + sign * 0.492, 0.036, 0.737, 0.019, trim)
         box(s * 1.636, 0.362 + sign * 0.368, d, 0.036, 0.019, 1.01, trim)
       }
-      if (j % 3 === 0) g.label(x + s * 1.652, 0.55, z + d, 0.63, 0.25, 5, (s * pi) / 2)
+      if (j === 0 || j === 8) {
+        box(s * 1.641, 0.55, d, 0.048, 0.284, 0.663, trim, BRASS)
+        g.label(x + s * 1.668, 0.55, z + d, 0.63, 0.25, 11, (s * pi) / 2)
+      }
     }
     for (const d of [-2, -3.42, -12.6, -14.02]) {
       g.rod(P(s * 0.51, -0.49, d), P(s * 0.914, -0.49, d), 0.41, black, BRASS, 0.41, 16)

@@ -27,19 +27,22 @@ void main(){
     vec2 coord=uv;
     int layer=id;
     if(id==14)layer=0;
+    if(id==5)coord=world.xz*1.31;
     if(id>9&&id!=14)layer=1;
+    if(id==17)layer=10;
     if(id==15)coord*=.23;
     vec2 weather=vec2(world.x+.48*world.z,world.z-world.y*1.19+.14*world.x);
     vec3 patchiness=texture(sampler2D(noiseTex,repeatLinear),weather*.056).rgb;
     vec3 fine=texture(sampler2D(noiseTex,repeatLinear),weather*.39).rgb;
     vec4 scan=texture(sampler2DArray(paint,repeatLinear),vec3(coord,layer));
-    vec3 nm=texture(sampler2DArray(micro,repeatLinear),vec3(coord,min(5,layer))).rgb;
-    vec4 lettering=texture(sampler2D(printSheet,repeatLinear),uv);
+    vec3 nm=texture(sampler2DArray(micro,repeatLinear),vec3(coord,id==17?6:min(5,layer))).rgb;
+    vec4 lettering=textureGrad(sampler2D(printSheet,repeatLinear),uv,dFdx(uv)*.68,dFdy(uv)*.68);
     vec2 dx=dFdx(coord),dy=dFdy(coord);
     vec3 px=dFdx(world),py=dFdy(world);
     if(eye.w>.5&&world.y<.012)discard;
-    if(plant&&scan.a<.483)discard;
+    if(plant&&scan.a<(id==6?.394:.483))discard;
     if(id==10&&lettering.a<.5)discard;
+    if(id==5&&uv.x>.21+.46*fine.b+.49*nm.b+.09*fine.g)discard;
 
     vec3 base=tint.rgb*scan.rgb;
     float rough=.78;
@@ -73,17 +76,36 @@ void main(){
         strength=id==13?.22:.51;
     } else if(plant){
         base*=vec3(.981,.954,1.02)*mix(.59,1.21,patchiness.g);
-        if(id==8||id==9)base*=mix(1.08,.58,smoothstep(.46,1.,uv.y));
-        N=normalize(N*.48+vec3(.0,.66,.0)+.32*(fine-.5));
+        if(id==8||id==9)base*=mix(1.02,.57,smoothstep(.41,.96,uv.y));
+        if(id==7)base*=vec3(.9,.94,1.04);
+        if(id==6){
+            // Reduce dark fringes where mip texels include transparent space.
+            base/=mix(.48,1.,scan.a);
+            base*=vec3(.84,.94,1.11);
+            vec3 leaf=normal.y<0.?-normal:normal;
+            N=normalize(leaf*.68+vec3(.0,.42,.0)+.51*(fine-.5));
+        }else{
+            N=normalize(N*.48+vec3(.0,.66,.0)+.32*(fine-.5));
+        }
         strength=0.;
     } else if(id==10){
         base=lettering.rgb*(.76+.37*stain)*(.83+.24*nm.b);
         rough=.47;
         strength=.10;
     } else if(id==11||id==12){
-        base=tint.rgb*(.63+.62*nm.b)*(.77+.37*stain);
-        strength=id==11?.076:.043;
-        rough=.11+.2*stain;
+        vec2 runoff=vec2(world.x+world.z,-world.y)*vec2(3.3,.21);
+        float film=textureLod(sampler2D(noiseTex,repeatLinear),runoff,1.8).r;
+        float dust=smoothstep(.39,.71,.36*stain+.32*nm.b+.32*film);
+        base=tint.rgb*(.62+.54*nm.b)*(.78+.31*stain);
+        base=mix(base,vec3(.52,.46,.36),dust*.16);
+        strength=id==11?.025+.075*dust:.043;
+        rough=.085+.29*dust;
+    } else if(id==17){
+        base*=.83+.5*stain;
+        float lichen=smoothstep(.60,.79,.32*fine.b+.68*patchiness.g-.12*max(0.,world.y-1.));
+        base=mix(base,base*vec3(.62,.92,.41),lichen);
+        strength=.98;
+        rough=.89;
     } else if(id>=15){
         base=tint.rgb*(.6+.5*nm.b);
         strength=.21;

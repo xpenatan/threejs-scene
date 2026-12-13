@@ -19,7 +19,7 @@ export function heritage(g) {
       g.post(x, 6.82, z, 0.026, 0.67, dark)
       for (let j = 0; j < 4; j++) g.post(x, 6.91 + j * 0.09, z, 0.091, 0.053, 0x827b6d, M.BRASS, 0.058, 8)
       const a = (i) => V(x, 6.86 - 0.412 * Math.sin((pi * i) / 9), z - (i * 6) / 9)
-      for (let j = 0; j < 9; j++) g.beam(a(j), a(j + 1), 0.026, 0.026, dark)
+      if (k < 9) for (let j = 0; j < 9; j++) g.beam(a(j), a(j + 1), 0.026, 0.026, dark)
       for (let j = 0; j < 3; j++) g.box(11.69 * s, 6.38 + j * 0.15, z - 3, 0.56, 0.086, 6, dark)
       for (let j = 0; j < 18; j++) {
         g.box(s * 11.49, 6.19, z - j / 3, 0.38, 0.32, 0.157, 0x776854, M.WALL)
@@ -51,8 +51,15 @@ export function heritage(g) {
           g.box(d * 0.721, y, 23.144, 1.024, 0.836, 0.087, 0x674b39, M.WOOD)
           g.box(d * 0.721, y, 23.082, 0.937, 0.733, 0.073, 0x876446, M.WOOD)
         }
+        g.box(d * 0.17, 1.52, 23.134, 0.146, 0.925, 0.044, 0x614427, M.BRASS)
+        for (const y of [1.224, 1.857]) {
+          g.rod(V(d * 0.17, y, 23.14), V(d * 0.17, y, 23.036), 0.058, rim, M.BRASS)
+        }
         g.post(d * 0.17, 1.212, 23.031, 0.042, 0.674, rim, M.BRASS)
+        g.box(d * 0.735, 0.116, 23.132, 1.289, 0.19, 0.048, rim, M.BRASS)
+        for (const y of [1.06, 2.09]) g.box(d * 0.734, y, 23.133, 1.34, 0.045, 0.051, 0xa88965, M.WOOD)
       }
+      g.box(0, 3.664, 23.376, 2.075, 0.508, 0.129, iron)
       g.label(0, 3.664, 23.306, 2.033, 0.462, 4, pi)
     } else if (k === -3 || k === 2) {
       for (let i = 0; i < 4; i++) {
@@ -101,16 +108,8 @@ export function heritage(g) {
       const y = i < 2 ? 0.65 : 1.06
       g.box(x, y, z + dz, 0.736, 0.405, 0.602, [0x785134, 0x453326, 0x746449][i])
       for (const s of [-1, 1]) g.box(x + s * 0.244, y, z + dz, 0.069, 0.416, 0.616, 0x271c17, M.BRASS)
-      g.label(x, y, z + dz + 0.306, 0.32, 0.15, 8)
+      g.label(x, y, z + dz + 0.306, 0.32, 0.16, 8)
       g.box(x, y + 0.221, z + dz, 0.163, 0.062, 0.059, rim, M.BRASS)
-    }
-  }
-  for (const s of [-1, 1]) {
-    const x = s * 3.15
-    g.post(x, -1, -44, 0.095, 6.4, iron)
-    for (const y of [4.37, 4.88, 5.38]) {
-      g.rod(V(x, y, -44.21), V(x, y, -43.91), 0.268, dark)
-      g.rod(V(x, y, -43.91), V(x, y, -43.881), 0.194, y > 5 ? 0x693529 : 0x28302d, M.GLASS)
     }
   }
 }

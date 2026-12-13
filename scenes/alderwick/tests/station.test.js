@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { buildStation } from '../src/world.js'
 import { M, STRIDE, random } from '../src/mesh.js'
+import { plates, plateUV, sheetSize } from '../src/decals.js'
 import { scatter } from '../src/debris.js'
 import { Walker } from '../src/player.js'
 import { replay, shots } from '../src/tour.js'
@@ -23,14 +24,47 @@ test('spatial batches contain finite indexed geometry with valid materials', () 
     assert.ok(v.every(Number.isFinite))
     assert.ok(indices.every((i) => i < v.length / STRIDE))
     for (let i = 0; i < v.length; i += STRIDE) {
+      const n2 = v[i + 3] ** 2 + v[i + 4] ** 2 + v[i + 5] ** 2
+      assert.ok(Math.abs(n2 - 1) < 0.0001, 'invalid surface normal')
       const material = v[i + 11]
-      assert.ok(material >= 0 && material <= M.LEAF && Number.isInteger(material))
+      assert.ok(material >= 0 && material <= M.BARK && Number.isInteger(material))
       assert.ok(v[i] >= bounds.min.x - 0.001 && v[i] <= bounds.max.x + 0.001)
       assert.ok(v[i + 2] >= bounds.min.z - 0.001 && v[i + 2] <= bounds.max.z + 0.001)
     }
     count += indices.length / 3
   }
   assert.equal(count, manifest.triangles)
+})
+test('signs have separate print areas that match their physical proportions', () => {
+  const uvSlots = new Map()
+  for (const [slot, [x, y, w, h]] of plates.entries()) {
+    assert.ok(x >= 8 && y >= 8 && x + w <= sheetSize - 8 && y + h <= sheetSize - 8)
+    for (const [l, t, width, height] of plates.slice(0, slot)) {
+      assert.ok(x + w + 8 <= l || l + width + 8 <= x || y + h + 8 <= t || t + height + 8 <= y)
+    }
+    uvSlots.set(plateUV(slot).join(','), slot)
+  }
+  const seen = new Set()
+  for (const { vertices: v } of cells) {
+    for (let i = 0; i < v.length; i += STRIDE) {
+      if (v[i + 11] !== M.INK) continue
+      const uv = [0, 1, 2, 3].flatMap((j) => [v[i + j * STRIDE + 6], v[i + j * STRIDE + 7]])
+      const id = uvSlots.get(uv.join(','))
+      assert.ok(id !== undefined, 'sign samples outside its print area')
+      const [, , w, h] = plates[id]
+      const width = Math.hypot(v[i + STRIDE] - v[i], v[i + STRIDE + 2] - v[i + 2])
+      const height = v[i + 2 * STRIDE + 1] - v[i + 1]
+      assert.ok(Math.abs((width * h) / (height * w) - 1) < 0.012, 'stretched plate ' + id)
+      seen.add(id)
+      i += 3 * STRIDE
+    }
+  }
+  assert.equal(seen.size, plates.length)
+})
+test('geometry rejects an unmapped material before starting a bake', async () => {
+  const v = new Float32Array(3 * STRIDE)
+  v[11] = 0.055
+  await assert.rejects(exportScene([{ vertices: v, indices: [0, 1, 2] }]), /Unknown material/)
 })
 test('seeded worker payloads are repeatable', () => {
   const digest = () => hash(Buffer.concat(scatter(512).map((c) => Buffer.from(c.vertices.buffer))))
@@ -67,6 +101,14 @@ test('a sprint cannot cross a track lip or go through the clock column', () => {
   assert.ok(p.position.z > 7.94)
   assert.ok(!p.valid(-4, 7) && p.valid(-4, 17.6))
   assert.ok(!p.valid(-4.66, 19.92) && !p.valid(0.87, 6.07))
+  assert.ok(p.valid(0, 22.65) && !p.valid(0, 23.18))
+  for (const [x, z] of [
+    [0.64, 1.3],
+    [-1.43, -9.2],
+    [1.2, -18.51],
+    [-1.66, -31.3]
+  ])
+    assert.ok(!p.valid(x, z))
 })
 test('fixed-step camera takes use the playable floor and clear every obstruction', () => {
   const p = new Walker(solids),

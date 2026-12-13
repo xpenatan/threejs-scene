@@ -1,3 +1,4 @@
+import { approach } from './approach.js'
 import { heritage } from './heritage.js'
 import { regrowth } from './overgrowth.js'
 import { Model } from './mesh.js'
@@ -12,6 +13,7 @@ export function buildStation() {
   rollingStock(model)
   furniture(model)
   heritage(model)
+  approach(model)
   garden(model)
   regrowth(model)
   return { cells: model.finish(), solids: model.solids }

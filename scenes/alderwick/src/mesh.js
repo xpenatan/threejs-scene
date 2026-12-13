@@ -1,3 +1,4 @@
+import { plateUV } from './decals.js'
 import { Box3, Color, Quaternion, Vector3 } from 'three'
 
 // Metres. The same interleaved streams feed the GPU and the bake exporter.
@@ -19,7 +20,8 @@ export const M = Object.freeze({
   BRASS: 13,
   WALL: 14,
   PAPER: 15,
-  LEAF: 16
+  LEAF: 16,
+  BARK: 17
 })
 export const STRIDE = 12
 export function random(seed) {
@@ -206,15 +208,12 @@ export class Model {
   }
   label(x, y, z, w, h, slot, yaw = 0) {
     const p = (u, v) => V(x + Math.cos(yaw) * u * w, y + v * h, z - Math.sin(yaw) * u * w)
-    const s = (slot % 4) * 0.25,
-      t = Math.floor(slot / 4) * 0.25,
-      e = 0.001
     this.face(
       [p(-0.5, -0.5), p(0.5, -0.5), p(0.5, 0.5), p(-0.5, 0.5)],
       V(Math.sin(yaw), 0, Math.cos(yaw)),
       0xffffff,
       M.INK,
-      [s + e, t + 0.25 - e, s + 0.25 - e, t + 0.25 - e, s + 0.25 - e, t + e, s + e, t + e]
+      plateUV(slot)
     )
   }
   finish() {

@@ -112,7 +112,7 @@ export async function materials(device, downsample) {
     })
   }
   const layers = (n, prefix = '') => Array.from({ length: n }, (_, i) => load(prefix + i + '.webp'))
-  const maps = await Promise.all([...layers(10), ...layers(6, 'n'), load('noise.png')])
+  const maps = await Promise.all([...layers(11), ...layers(7, 'n'), load('noise.png')])
   const encoder = device.createCommandEncoder()
   function pack(images) {
     const { width, height } = images[0]
@@ -138,7 +138,7 @@ export async function materials(device, downsample) {
     })
     return texture.createView()
   }
-  const result = [pack(maps.slice(0, 10)), pack(maps.slice(10, 16)), pack([decals()]), pack(maps.slice(16))]
+  const result = [pack(maps.slice(0, 11)), pack(maps.slice(11, 18)), pack([decals()]), pack(maps.slice(18))]
   device.queue.submit([encoder.finish()])
   return result
 }

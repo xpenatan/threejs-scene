@@ -1,4 +1,7 @@
 import { V, M, random } from './mesh.js'
+import { fern } from './fronds.js'
+import { carriageIvy } from './climbers.js'
+import { tree as growTree } from './trees.js'
 import { seed } from './layout.js'
 import { bays } from './hall.js'
 const { CROWN, IVY, FERN, GRASS, MOSS, WOOD } = M
@@ -7,14 +10,43 @@ const hues = [0xe7dfa0, 0xc3d5a5, 0xa3be91, 0xf9ebb4, 0xabbe77, 0xf4d591]
 export function garden(g) {
   const R = random(seed + 56),
     pick = (a) => a[Math.floor(R(0, a.length))]
+  const blades = random(seed + 352)
+  const tree = (...args) => growTree(g, ...args)
   const P = (x, y, z) => V(x, y, z)
   function tuft(x, y, z, h, id) {
+    const near = y >= 0
+    const fronds = near && h > 0.16 && id === FERN
+    if (fronds) fern(g, V(x, y, z), h * 1.17, blades)
     const angle = R(0, pi)
     const c = pick(hues)
     for (let i = 0; i < 3; i++) {
       const a = angle + i * 1.047
       const l = h * R(0.74, 1.14)
-      g.card(x, y + l * 0.46, z, l * R(0.86, 1.39), l, a, id, c, l * R(-0.32, 0.32), R(-0.12, 0.12))
+      const w = l * R(0.86, 1.39),
+        lean = l * R(-0.32, 0.32),
+        roll = R(-0.12, 0.12)
+      if (!near) g.card(x, y + l * 0.427, z, w, l, a, id, c, lean, roll)
+      else if (!fronds) {
+        const green = hues.indexOf(c)
+        const tone = [0x7f8b46, 0x55722d, 0x67763e, 0xad9846, 0x64752c, 0xa39753][green]
+        for (let k = 0; k < 4; k++) {
+          const dir = a + k * 1.36 + roll
+          const offset = V(Math.cos(dir), 0, Math.sin(dir))
+          const u = V(offset.z, 0, -offset.x).multiplyScalar(w * 0.022)
+          const root = V(x, y, z).addScaledVector(offset, blades(0.01, 0.14) * w)
+          const L = l * blades(0.41, 1)
+          const axis = offset.multiplyScalar((0.57 * l + lean) * blades(0.39, 1.15))
+          const mid = root.clone().addScaledVector(axis, 0.32)
+          mid.y += L * 0.65
+          const tip = root.clone().add(axis)
+          tip.y += L * 0.88
+          const normal = u.clone().cross(mid.clone().sub(root)).normalize()
+          const left = mid.clone().addScaledVector(u, -0.71),
+            right = mid.clone().addScaledVector(u, 0.71)
+          g.face([root.clone().sub(u), root.clone().add(u), right, left], normal, tone, M.LEAF)
+          g.face([left, right, tip], u.clone().cross(tip.clone().sub(mid)).normalize(), tone, M.LEAF)
+        }
+      }
     }
   }
   function tendril(x, y, z, h, w, angle) {
@@ -36,60 +68,19 @@ export function garden(g) {
         R(-0.071, 0.071),
         R(-0.15, 0.15)
       )
-      if (Math.abs(x) > 2.96 && y < 3.45) {
-        g.rod(V(x + d, y - dh * j, z), V(x + d, y - dh * (j + 1), z), 0.009, 0x59482a, WOOD, 0.005, 4, false)
-      }
       if (Math.abs(angle) < 1.1) d += R(-0.06, 0.06)
     }
-  }
-  function tree(x, y, z, h, far = false) {
-    const base = P(x, y, z),
-      fork = P(x + R(-0.071, 0.07) * h, y + h * 0.52, z + R(-0.073, 0.07) * h)
-    const wood = pick([0x735844, 0x5a4b3a, 0x847562])
-    g.rod(base, fork, h * 0.017, wood, WOOD, h * 0.009, 8)
-    g.detail = true
-    for (let j = 0; j < (far ? 6 : 13); j++) {
-      const a = j * 2.4,
-        r = h * R(0.17, 0.34),
-        t = R(0.56, 0.99)
-      const root = base.clone().lerp(fork, R(0.54, 1.0))
-      const tip = P(fork.x + Math.cos(a) * r * (1.53 - t), y + h * t, fork.z + Math.sin(a) * r * (1.53 - t))
-      const mid = root.clone().lerp(tip, 0.61)
-      mid.y -= h * 0.041
-      g.rod(root, mid, 0.006 * h, wood, WOOD, 0.0038 * h, 5, false)
-      g.rod(mid, tip, 0.0038 * h, wood, WOOD, 0.001 * h, 5, false)
-      for (let k = 0; k < (far ? 5 : 9); k++) {
-        const sz = h * R(0.135, 0.277) * (far ? 1.55 : 0.91)
-        const leaf = tip.clone().lerp(mid, R(-0.26, 0.59))
-        leaf.x += R(-0.31, 0.31) * sz
-        leaf.z += R(-0.31, 0.31) * sz
-        if (!far && k % 2 === 0) g.rod(mid, leaf, h * 0.0019, wood, WOOD, h * 0.0006, 4, false)
-        g.card(
-          leaf.x,
-          leaf.y,
-          leaf.z,
-          sz,
-          sz * R(0.54, 1),
-          R(0, pi * 2),
-          CROWN,
-          pick(hues),
-          R(-0.66, 0.66) * sz,
-          R(-0.42, 0.42)
-        )
-      }
-    }
-    g.detail = false
-    if (y === 0) g.block(x, z, 0.256, 0.25)
   }
   function patch(x, z, r) {
     const points = 13
     const center = P(x, 0.026, z)
-    let last
+    let last, first
     for (let i = 0; i <= points; i++) {
       const a = (pi * 2 * i) / points
-      const edge = P(x + r * Math.cos(a) * R(0.48, 1.19), 0.007, z + r * Math.sin(a) * R(0.65, 1.52))
-      if (last)
-        g.face([center, last, edge], V(0, 1, 0), 0xb3bc90, MOSS, [x, z, last.x, last.z, edge.x, edge.z])
+      const p = P(x + r * Math.cos(a) * R(0.79, 1.35), 0.007, z + r * Math.sin(a) * R(0.81, 1.46))
+      first ??= p
+      const edge = i === points ? first : p
+      if (last) g.face([center, last, edge], V(0, 1, 0), 0xb3bc90, MOSS, [0, 0, 1, 0, 1, 0])
       last = edge
     }
     for (let j = 0; j < r * 28; j++) {
@@ -147,29 +138,15 @@ export function garden(g) {
       tuft(x * s, -1.022, z, R(0.31, 1.27), R() < 0.3 ? FERN : GRASS)
     }
     for (let i = 0; i < 28; i++) tree(R(13.65, 28) * s, -1, R(-56, 34), R(5.1, 13.49), true)
-    for (let i = 0; i < 16; i++) tree(R(3.51, 11.6) * s, -1, R(-65, -39), R(5.21, 17.18), true)
+    for (let i = 0; i < 19; i++) tree(R(11.1, 23) * s, -1, R(-70, -36), R(6.31, 17.18), true)
     for (let i = 0; i < 7; i++) {
       const z = R(-34, -11)
       tree((s > 0 ? R(4.91, 6.86) : R(7.33, 10.84)) * s, -1, z, R(3.05, 8.44))
     }
   }
-  for (let i = 0; i < 16; i++) tree(R(-7, 7), -1, R(-78, -54), R(7.1, 23), true)
-  for (let i = 0; i < 104; i++) {
-    const side = R() < 0.5
-    const x = side ? -3.062 : 7.378,
-      z = R(-35, side ? 8 : 12)
-    tendril(x, 2.69, z, R(1.12, 3.52), R(0.4, 1.15), pi / 2)
-    tuft(x + (side ? -0.34 : 0.34), 2.84, z, R(0.16, 0.43), GRASS)
-  }
-  for (const [x, h, w] of [
-    [-6.24, 3.42, 0.91],
-    [-5.97, 1.36, 0.638],
-    [-4.321, 2.22, 0.323],
-    [-3.46, 1.02, 0.61]
-  ]) {
-    tendril(x, 3.07, 8.707, h, w, 0)
-    tuft(x, 2.92, 8.31, 0.29, GRASS)
-  }
+  for (let i = 0; i < 21; i++) tree(R(-14, 14), -1, R(-83, -67), R(9.4, 20.8), true)
+  for (const z of [8.3, 15.26, 22.89, 29.5]) tree(-16.8, -1, z, R(6.51, 11.8), true)
+  carriageIvy(g)
   for (let j = 0; j < 134; j++)
     tuft(R(-6.41, -3.11), -1, R(8.61, 12.51), R(0.51, 1.04), R() < 0.56 ? FERN : GRASS)
 }

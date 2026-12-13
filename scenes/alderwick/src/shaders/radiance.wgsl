@@ -52,7 +52,7 @@ fn gi(p:vec3f,n:vec3f,id:i32)->vec3f{
   var uv=(p.xz+vec2f(12.,39.))/vec2f(24.,63.);
   if(id==0){
     // Horizontal chart
-  }else if(id==2 && abs(p.x)>11.7){
+  }else if(id==2 && abs(p.x)>11.7 && p.z> -35.1){
     uv=(p.zy+vec2f(39.,1.))/vec2f(63.,10.);
     dims=vec2f(128.,20.);origin=vec2f(96.,select(20.,0.,p.x<0.));
   }else if(id==2 && p.z>23.2){
@@ -169,7 +169,7 @@ fn blurredFog(uv:vec2f,d:f32)->vec3f{
     }
     let indirect=gi(p,n,id);
     let diffuse=max(0.,ndl);
-    let transmission=select(0.,.46*max(0.,-ndl)+.19*pow(angle,3.)+.092,foliage);
+    let transmission=select(0.,.43*max(0.,-ndl)+.15*pow(angle,3.)+.08,foliage);
     let direct=honey*4.92*light;
     let bounce=vec3f(.056,.063,.072)+indirect*1.55;
     color=albedo*((diffuse+transmission)*direct*mix(ao,1.,.68)+ao*bounce);
@@ -184,7 +184,8 @@ fn blurredFog(uv:vec2f,d:f32)->vec3f{
     let visibility=.25/(mix(nv,1.,k)*mix(diffuse,1.,k));
     let f0=select(.035,.19,id==13);
     let F=f0+(1.-f0)*pow(1.-max(dot(view,h),0.),5.);
-    color+=direct*diffuse*min(6.,D*F*visibility);
+    let specular=select(6.,.061,foliage);
+    color+=direct*diffuse*min(specular,D*F*visibility);
     let reflected=reflect(-view,n);
     if((id==11 || id==13) && f.settings.x<1.5){
       let image=stationReflection(p,reflected);
