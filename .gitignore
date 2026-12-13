@@ -5,5 +5,5 @@ artifacts/
 *.log
 .DS_Store
 *.generated.wgsl
-scenes/alderwick/art/
-scenes/alderwick/media/
+scenes/*/art/
+scenes/*/media/

@@ -11,7 +11,7 @@ import { replay, shots } from '../src/tour.js'
 import { bake, seed } from '../src/layout.js'
 import { exportScene } from '../tools/export.js'
 import { prepare, assetPath } from '../../../tools/assets.js'
-import { footstep } from '../src/sound.js'
+import { footstep } from '../../../engine/sound.js'
 
 await prepare('alderwick')
 const { cells, solids } = buildStation()
@@ -81,7 +81,7 @@ test('the shipped bake matches the C++ tracer and receiver grid', () => {
   assert.equal(manifest.seed, seed)
   assert.equal(manifest.samples, 768)
   assert.equal(manifest.bounces, 5)
-  assert.equal(manifest.tracer, hash(readFileSync('tools/tracer.cpp')))
+  assert.equal(manifest.tracer, hash(readFileSync('../../tools/tracer.cpp')))
   const lighting = readFileSync(assetPath('alderwick', 'media/indirect.bin'))
   assert.equal(hash(lighting), manifest.output)
   const maps = bake.maps.reduce((s, m) => s + m.w * m.h, 0)

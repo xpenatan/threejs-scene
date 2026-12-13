@@ -1,7 +1,13 @@
 # threejs-scene
 
-[**Play Alderwick Central in your browser**](https://xpenatan.github.io/threejs-scene/scenes/alderwick/)
+[Browse the scene library](https://xpenatan.github.io/threejs-scene/) in a WebGPU-compatible browser.
 
-Explore an abandoned railway terminal reclaimed by nature. Open the scene in a WebGPU-compatible browser and select **Enter station** to start walking.
+### [Play Sundrift Club](https://xpenatan.github.io/threejs-scene/scenes/sundrift/)
 
-[Browse the scene library](https://xpenatan.github.io/threejs-scene/)
+Walk through the gym or step into the pool to swim. Look at a nearby floating toy and click to push it.
+
+### [Play Alderwick Central](https://xpenatan.github.io/threejs-scene/scenes/alderwick/)
+
+Explore an abandoned railway terminal reclaimed by nature.
+
+Use **WASD** to move, the **mouse** to look around and **Esc** to pause.

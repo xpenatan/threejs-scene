@@ -1,0 +1,16 @@
+{
+  "name": "sundrift",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "bench": "node tools/capture.js bench",
+    "bake": "node tools/bake.js",
+    "textures": "node tools/textures.js",
+    "cover": "node tools/capture.js cover",
+    "capture": "node tools/capture.js"
+  },
+  "dependencies": {
+    "three": "0.185.0"
+  }
+}

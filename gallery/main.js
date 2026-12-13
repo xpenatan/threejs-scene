@@ -7,7 +7,7 @@ for (const [index, scene] of __SCENES__.entries()) {
   const preview = card.querySelector('.preview')
   if (scene.preview) {
     preview.src = path + 'media/' + scene.preview
-    if (!index) preview.loading = 'eager'
+    if (index < 2) preview.loading = 'eager'
   } else preview.remove()
 
   const label = card.querySelector('.type')

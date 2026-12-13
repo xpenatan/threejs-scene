@@ -1,4 +1,4 @@
-import { random } from './mesh.js'
+import { random } from './random.js'
 
 export const rate = 48000
 const tau = Math.PI * 2
@@ -75,6 +75,7 @@ export function soundscape() {
   let context,
     master,
     steps,
+    splashes,
     muted = false
   function buffer(...channels) {
     const b = context.createBuffer(channels.length, channels[0].length, rate)
@@ -97,6 +98,7 @@ export function soundscape() {
         master.connect(context.destination)
         master.gain.value = muted ? 0 : 0.8
         steps = [1, 2, 3, 4].map((i) => buffer(footstep(i)))
+        splashes = [40, 41, 42, 43].map((i) => buffer(splash(i)))
         play(buffer(ambience(0), ambience(1)), true)
       }
       context.resume()
@@ -108,8 +110,28 @@ export function soundscape() {
     stop() {
       context?.suspend()
     },
-    walk(index) {
-      if (steps) play(steps[index % steps.length])
+    walk(index, swimming) {
+      if (steps) play((swimming ? splashes : steps)[index % steps.length])
     }
   }
+}
+
+function splash(seed) {
+  const rng = random(seed),
+    samples = new Float32Array(rate * 0.7)
+  let wave = 0
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / rate
+    wave += (rng(-1, 1) - wave) * (0.16 + 0.09 * Math.cos(15 * t))
+    samples[i] = wave * 0.26 * Math.min(t * 12, 1) * Math.exp(-7 * t)
+  }
+  for (let b = 0; b < 25; b++) {
+    const start = Math.floor(rng(0.03, 0.32) * rate),
+      pitch = rng(190, 1100)
+    for (let i = 0; i < rate * 0.19; i++) {
+      const t = i / rate
+      samples[start + i] += 0.016 * Math.sin(6.283 * pitch * t * (1 + 1.6 * t)) * Math.exp(-42 * t)
+    }
+  }
+  return samples
 }

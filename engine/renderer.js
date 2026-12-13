@@ -7,11 +7,8 @@ import {
   WebGPUCoordinateSystem
 } from 'three'
 import { geometryLayout, geometry, materials, radianceData, begin, quad, bind } from './gpu.js'
-import { sun } from './layout.js'
 import common from './shaders/common.wgsl?raw'
-import geometryCode from './shaders/geometry.wgsl?raw'
-import surface from './surface.frag?wgsl'
-import lightCode from './shaders/radiance.wgsl?raw'
+import lightingLibrary from './shaders/lighting.wgsl?raw'
 import postCode from './shaders/post.wgsl?raw'
 import dustCode from './shaders/dust.wgsl?raw'
 
@@ -29,19 +26,21 @@ const jitter = [
   [-0.4375, 0.3889]
 ]
 const reflect = new Matrix4().makeScale(1, -1, 1)
-const light = new Vector3(...sun).normalize()
-const skyCamera = new OrthographicCamera(-34, 34, 32, -32, 1, 145)
-skyCamera.coordinateSystem = WebGPUCoordinateSystem
-skyCamera.position
-  .copy(light)
-  .multiplyScalar(73)
-  .add(new Vector3(0, 3, -7))
-skyCamera.lookAt(0, 3, -7)
-skyCamera.updateMatrixWorld()
-skyCamera.updateProjectionMatrix()
-const sunMatrix = new Matrix4().multiplyMatrices(skyCamera.projectionMatrix, skyCamera.matrixWorldInverse)
 
-export async function createEngine(canvas, cells, options, onError) {
+export async function createEngine(canvas, cells, options, onError, config) {
+  const { sun, center, extent, geometryCode, surface, lightCode, mirrorX, motion } = config
+  const light = new Vector3(...sun).normalize()
+  const skyCamera = new OrthographicCamera(-extent[0], extent[0], extent[1], -extent[1], 1, 145)
+  skyCamera.coordinateSystem = WebGPUCoordinateSystem
+  skyCamera.position
+    .copy(light)
+    .multiplyScalar(73)
+    .add(new Vector3(...center))
+  skyCamera.lookAt(...center)
+  skyCamera.updateMatrixWorld()
+  skyCamera.updateProjectionMatrix()
+  const sunMatrix = new Matrix4().multiplyMatrices(skyCamera.projectionMatrix, skyCamera.matrixWorldInverse)
+
   if (!navigator.gpu) throw Error('WebGPU requires HTTPS or localhost and a compatible browser.')
   const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' })
   if (!adapter)
@@ -79,9 +78,9 @@ export async function createEngine(canvas, cells, options, onError) {
   const group = (pipeline, entries) => bind(device, pipeline, entries)
   const code = (label, body, prefix = common) =>
     device.createShaderModule({ label, code: prefix + '\n' + body })
-  const geom = code('station', geometryCode),
+  const geom = code('geometry', geometryCode),
     mat = code('weathering', surface, '')
-  const lighting = code('radiance', lightCode),
+  const lighting = code('radiance', lightingLibrary + '\n' + lightCode),
     post = code('film', postCode),
     dust = code('dust', dustCode)
   for (const module of [geom, mat, lighting, post, dust]) {
@@ -129,10 +128,10 @@ export async function createEngine(canvas, cells, options, onError) {
       pipeline(post, 'printFilm', [format])
     ])
   const [images, bake] = await Promise.all([
-    materials(device, (enc, source, target) =>
+    materials(device, config.materials, (enc, source, target) =>
       quad(enc, target, down8, group(down8, { 1: sampler, 2: source }))
     ),
-    radianceData(device)
+    radianceData(device, config)
   ])
   const shadowSize = options.has('ultra') ? 8192 : 4096
   function texture(w, h, format, levels = 1) {
@@ -144,7 +143,25 @@ export async function createEngine(canvas, cells, options, onError) {
     })
   }
   const sunMap = texture(shadowSize, shadowSize, depth).createView()
-  const views = [0, 1].map(() => {
+  const transforms = motion
+    ? {
+        buffer: device.createBuffer({
+          size: motion.byteLength,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
+        })
+      }
+    : null
+  const movers = motion ? { 6: transforms } : {}
+  const dynamicDepth = motion ? texture(2048, 2048, depth).createView() : null
+  const reflectWall = new Matrix4().makeScale(-1, 1, 1).setPosition(2 * (mirrorX || 0), 0, 0)
+  const extra = (wall) => ({
+    ...(mirrorX != null ? { 13: wall } : {}),
+    ...(motion ? { 14: transforms, 15: dynamicDepth } : {})
+  })
+  // Render the gym wall before the water. Neither reflection samples itself.
+  const layers = mirrorX != null ? [0, 1, 2] : [0, 1]
+  const order = layers.slice().reverse()
+  const views = layers.map(() => {
     const uniform = {
       buffer: device.createBuffer({ size: 320, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
     }
@@ -159,7 +176,8 @@ export async function createEngine(canvas, cells, options, onError) {
         2: images[0],
         3: images[1],
         4: images[2],
-        5: images[3]
+        5: images[3],
+        ...movers
       })
     }
   })
@@ -191,7 +209,7 @@ export async function createEngine(canvas, cells, options, onError) {
     ]
     for (let i = 0; i < 12; i++) {
       const dir = new Vector3(...directions[i % 6])
-      cam.position.set(-1.8, 1.63, i < 6 ? 7.65 : -15)
+      cam.position.set(...config.probes[i < 6 ? 0 : 1])
       cam.up.set(0, dir.y === 0 ? 1 : 0, dir.y)
       cam.lookAt(cam.position.clone().add(dir))
       cam.updateMatrixWorld()
@@ -222,7 +240,7 @@ export async function createEngine(canvas, cells, options, onError) {
       pass.setPipeline(opaque)
       pass.setBindGroup(
         0,
-        group(opaque, { 0: u, 1: repeat, 2: images[0], 3: images[1], 4: images[2], 5: images[3] })
+        group(opaque, { 0: u, 1: repeat, 2: images[0], 3: images[1], 4: images[2], 5: images[3], ...movers })
       )
       draw(pass, new Frustum().setFromProjectionMatrix(vp, WebGPUCoordinateSystem), cam.position)
       pass.end()
@@ -244,12 +262,13 @@ export async function createEngine(canvas, cells, options, onError) {
           9: normal,
           10: dummy,
           11: dummy,
-          12: blank.createView({ dimension: '2d-array' })
+          12: blank.createView({ dimension: '2d-array' }),
+          ...extra(dummy)
         })
       )
     }
   }
-  const shadowGroup = group(shadow, { 0: uniform, 1: repeat, 2: images[0] })
+  const shadowGroup = group(shadow, { 0: uniform, ...(motion ? movers : { 1: repeat, 2: images[0] }) })
   const dustGroup = group(motes, { 0: uniform, 1: sunMap, 2: compare })
   const camera = new PerspectiveCamera(57, 1, 0.046, 173)
   camera.coordinateSystem = WebGPUCoordinateSystem
@@ -272,9 +291,9 @@ export async function createEngine(canvas, cells, options, onError) {
     const view = (w, h, fmt) => make(w, h, fmt).createView()
     const haze = view(Math.ceil(w / 3), Math.ceil(h / 3))
     const black = view(1, 1)
-    for (const i of [1, 0]) {
+    for (const i of order) {
       const r = views[i]
-      const scale = i ? (options.has('ultra') ? 0.6 : 0.4) : 1
+      const scale = i === 2 ? 0.58 : i ? (options.has('ultra') ? 0.6 : config.reflectionScale || 0.4) : 1
       r.w = Math.ceil(w * scale)
       r.h = Math.ceil(h * scale)
       r.color = view(r.w, r.h, rgba)
@@ -291,7 +310,8 @@ export async function createEngine(canvas, cells, options, onError) {
         9: r.normal,
         10: i ? black : views[1].result,
         11: haze,
-        12: panorama
+        12: panorama,
+        ...extra(i === 2 ? black : views[2]?.result)
       })
     }
     const history = [view(w, h), view(w, h)]
@@ -329,7 +349,10 @@ export async function createEngine(canvas, cells, options, onError) {
     for (const [i, r] of views.entries()) {
       r.vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       r.eye.copy(camera.position)
-      if (i) {
+      if (i === 2) {
+        r.vp.multiply(reflectWall)
+        r.eye.x = 2 * mirrorX - r.eye.x
+      } else if (i) {
         r.vp.multiply(reflect)
         r.eye.y *= -1
       }
@@ -347,24 +370,32 @@ export async function createEngine(canvas, cells, options, onError) {
         r.h,
         camera.near,
         camera.far,
-        i,
+        i === 2 ? 3 : i,
         frame ? 1 : 0,
         dt,
         extended ? 1 : 0
       ])
       device.queue.writeBuffer(r.uniform.buffer, 0, data)
     }
+    if (motion) {
+      device.queue.writeBuffer(transforms.buffer, 0, motion)
+      const p = begin(enc, [], dynamicDepth)
+      p.setPipeline(shadow)
+      p.setBindGroup(0, shadowGroup)
+      draw(p, null, null, 'moving')
+      p.end()
+    }
     if (!shadowReady) {
       const p = begin(enc, [], sunMap)
       p.setPipeline(shadow)
       p.setBindGroup(0, shadowGroup)
-      draw(p)
+      draw(p, null, null, 'static')
       p.end()
       captureProbes(enc)
       shadowReady = true
     }
     let triangles = 0
-    for (const i of [1, 0]) {
+    for (const i of order) {
       const r = views[i]
       const p = begin(enc, [r.color, r.normal], r.depth)
       p.setPipeline(opaque)
@@ -374,11 +405,13 @@ export async function createEngine(canvas, cells, options, onError) {
       if (!i) quad(enc, targets.haze, shafts, r.shafts)
       quad(enc, r.result, shade, r.lighting)
     }
-    const particles = begin(enc, [views[0].result], views[0].depth, true)
-    particles.setPipeline(motes)
-    particles.setBindGroup(0, dustGroup)
-    particles.draw(3, 8300)
-    particles.end()
+    if (config.particles) {
+      const particles = begin(enc, [views[0].result], views[0].depth, true)
+      particles.setPipeline(motes)
+      particles.setBindGroup(0, dustGroup)
+      particles.draw(3, 8300)
+      particles.end()
+    }
     const { passes, mip, down } = targets
     const chain = passes[frame % 2]
     quad(enc, chain.history, temporal, chain.accumulation)

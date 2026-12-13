@@ -22,9 +22,13 @@ try {
   const { cells } = buildStation()
   const { scene, triangles } = await exportScene(cells)
   writeFileSync(input, scene)
-  execFileSync(process.env.CXX || 'g++', ['-std=c++17', '-O3', '-pthread', 'tools/tracer.cpp', '-o', exe], {
-    stdio: 'inherit'
-  })
+  execFileSync(
+    process.env.CXX || 'g++',
+    ['-std=c++17', '-O3', '-pthread', '../../tools/tracer.cpp', '-o', exe],
+    {
+      stdio: 'inherit'
+    }
+  )
   execFileSync(exe, [input, dst, String(samples)], { stdio: 'inherit' })
   const bin = readFileSync(dst)
   const count =
@@ -37,7 +41,7 @@ try {
     samples,
     bounces: 5,
     scene: hash(scene),
-    tracer: hash(readFileSync('tools/tracer.cpp')),
+    tracer: hash(readFileSync('../../tools/tracer.cpp')),
     output: hash(bin)
   }
   if (verify && manifest.output !== hash(readFileSync(lighting))) throw Error('Different irradiance output')

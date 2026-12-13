@@ -1,8 +1,5 @@
 import { Box3, DataUtils, Sphere, Vector3 } from 'three'
-import { bake } from './layout.js'
-import { decals } from './decals.js'
-import { STRIDE } from './mesh.js'
-
+const STRIDE = 12
 export const geometryLayout = [
   {
     arrayStride: STRIDE * 4,
@@ -45,12 +42,14 @@ export function geometry(device, cells) {
   })
   vb.unmap()
   ib.unmap()
-  return (pass, frustum, eye) => {
+  return (pass, frustum, eye, casters) => {
     pass.setVertexBuffer(0, vb)
     pass.setIndexBuffer(ib, 'uint32')
     let triangles = 0
     for (const r of ranges) {
-      if (frustum && !frustum.intersectsBox(r.box)) continue
+      if (casters === 'moving' && r.kind !== 'moving') continue
+      if (casters === 'static' && (r.kind === 'moving' || r.kind === 'noncasting')) continue
+      if (frustum && r.kind !== 'moving' && !frustum.intersectsBox(r.box)) continue
       if (eye && r.kind === 'detail' && r.sphere.distanceToPoint(eye) > 46) continue
       pass.drawIndexed(r.count, 1, r.start, r.base)
       triangles += r.count / 3
@@ -59,9 +58,9 @@ export function geometry(device, cells) {
   }
 }
 
-export async function radianceData(device) {
+export async function radianceData(device, { bake, charts }) {
   const req = await fetch('./media/indirect.bin')
-  if (!req.ok) throw Error('Could not load the station lighting')
+  if (!req.ok) throw Error('Could not load the scene lighting')
   const raw = new Float32Array(await req.arrayBuffer())
   const data = Uint16Array.from(raw, DataUtils.toHalfFloat)
   function create(size, dimension = '2d') {
@@ -74,15 +73,9 @@ export async function radianceData(device) {
   }
   const atlas = create([256, 256])
   let offset = 0
-  const where = [
-    [0, 0],
-    [96, 0],
-    [96, 20],
-    [96, 40]
-  ]
   for (const [i, { w, h }] of bake.maps.entries()) {
     device.queue.writeTexture(
-      { texture: atlas, origin: where[i] },
+      { texture: atlas, origin: charts[i] },
       data,
       { offset: offset * 2, bytesPerRow: w * 8 },
       [w, h]
@@ -102,21 +95,20 @@ export async function radianceData(device) {
   return [...probes, atlas.createView()]
 }
 
-export async function materials(device, downsample) {
+export async function materials(device, sources, downsample) {
   const load = async (name) => {
-    const response = await fetch('./media/maps/' + name)
+    const response = await fetch('./media/' + name)
     if (!response.ok) throw Error('Missing surface scan ' + name)
     return createImageBitmap(await response.blob(), {
       colorSpaceConversion: 'none',
       premultiplyAlpha: 'none'
     })
   }
-  const layers = (n, prefix = '') => Array.from({ length: n }, (_, i) => load(prefix + i + '.webp'))
-  const maps = await Promise.all([...layers(11), ...layers(7, 'n'), load('noise.png')])
+  const layers = await sources(load)
   const encoder = device.createCommandEncoder()
   function pack(images) {
     const { width, height } = images[0]
-    const mipLevelCount = Math.floor(Math.log2(width)) + 1
+    const mipLevelCount = Math.floor(Math.log2(Math.max(width, height))) + 1
     const texture = device.createTexture({
       size: [width, height, images.length],
       format: 'rgba8unorm',
@@ -138,7 +130,7 @@ export async function materials(device, downsample) {
     })
     return texture.createView()
   }
-  const result = [pack(maps.slice(0, 11)), pack(maps.slice(11, 18)), pack([decals()]), pack(maps.slice(18))]
+  const result = layers.map(pack)
   device.queue.submit([encoder.finish()])
   return result
 }

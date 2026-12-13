@@ -1,3 +1,4 @@
+export { random } from '../../../engine/random.js'
 import { plateUV } from './decals.js'
 import { Box3, Color, Quaternion, Vector3 } from 'three'
 
@@ -24,12 +25,6 @@ export const M = Object.freeze({
   BARK: 17
 })
 export const STRIDE = 12
-export function random(seed) {
-  return (a = 0, b = 1) => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-    return a + (b - a) * (seed / 4294967296)
-  }
-}
 const UP = V(0, 1, 0),
   X = V(1, 0, 0),
   Z = V(0, 0, 1)
