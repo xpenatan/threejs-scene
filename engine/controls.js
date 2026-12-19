@@ -2,16 +2,63 @@ import { createEngine } from './renderer.js'
 import { soundscape } from './sound.js'
 import './style.css'
 
+function frameMeter(canvas, expanded) {
+  const status = document.querySelector('#status')
+  const value = document.createElement('strong')
+  const details = document.createElement('small')
+  status.setAttribute('aria-live', 'off')
+  status.hidden = true
+  status.append(value, ' fps', details)
+
+  let mode = expanded ? 'details' : 'fps'
+  let start, fps, triangles
+  let frames = 0
+  function display() {
+    status.hidden = mode === 'hidden' || fps === undefined
+    if (status.hidden) return
+    value.textContent = fps
+    details.textContent =
+      mode === 'details'
+        ? `\n${canvas.width} × ${canvas.height}\n${Math.round(triangles / 1000)}k triangles`
+        : ''
+  }
+  function reset() {
+    start = undefined
+    frames = 0
+  }
+  document.addEventListener('visibilitychange', reset)
+  return {
+    reset,
+    cycle() {
+      mode = { fps: 'details', details: 'hidden', hidden: 'fps' }[mode]
+      display()
+    },
+    sample(now, count) {
+      // Count complete frame intervals using the unclamped browser timestamps.
+      if (start === undefined) {
+        start = now
+        return
+      }
+      frames++
+      const elapsed = now - start
+      if (elapsed < 500) return
+      fps = Math.round((frames * 1000) / elapsed)
+      triangles = count
+      display()
+      start = now
+      frames = 0
+    }
+  }
+}
+
 export function launch(label, build) {
   const params = new URLSearchParams(location.search)
   const canvas = document.querySelector('canvas'),
     button = document.querySelector('button')
   const touch = matchMedia('(pointer:coarse)').matches
-  const status = document.querySelector('#status')
   const pressed = new Set(),
     fingers = new Map()
   let playing = false,
-    stats = params.has('stats'),
     stickX = 0,
     stickZ = 0,
     drag = false
@@ -30,8 +77,10 @@ export function launch(label, build) {
   async function main() {
     const { player, cells, config, studio, update, action } = await build()
     const engine = await createEngine(canvas, cells, params, fail, config)
+    const meter = frameMeter(canvas, params.has('stats'))
     let scale = Math.min(1, Math.max(0.25, Number(params.get('scale')) || 1))
     function resize() {
+      meter.reset()
       const ratio = Math.min(devicePixelRatio, 3840 / innerWidth, 2160 / innerHeight) * scale
       engine.resize(
         Math.max(16, Math.round(innerWidth * ratio)),
@@ -83,10 +132,7 @@ export function launch(label, build) {
       if (e.code === 'Escape') pause()
       if (e.code === 'KeyM' && !e.repeat) audio.mute()
       if (e.code === 'Enter' && !playing && !e.target.closest('a, button')) enter()
-      if (e.code === 'KeyP' && !e.repeat) {
-        stats = !stats
-        status.textContent = ''
-      }
+      if (e.code === 'KeyP' && !e.repeat) meter.cycle()
       if (e.code === 'KeyR' && !e.repeat) {
         scale = scale === 1 ? 0.75 : 1
         resize()
@@ -146,9 +192,7 @@ export function launch(label, build) {
       drag = false
     }
     const down = (key) => Number(pressed.has(key))
-    let previous = performance.now(),
-      then = previous,
-      frames = 0
+    let previous = performance.now()
     function animate(now) {
       if (fatal) return
       const dt = Math.min(0.1, (now - previous) / 1000)
@@ -167,21 +211,7 @@ export function launch(label, build) {
       }
       update?.(t, dt)
       const triangles = engine.render(player.pose(t), t, dt)
-      frames++
-      if (now - then > 600) {
-        if (stats)
-          status.textContent =
-            Math.round((frames * 1000) / (now - then)) +
-            ' fps · ' +
-            canvas.width +
-            ' × ' +
-            canvas.height +
-            ' · ' +
-            Math.round(triangles / 1000) +
-            'k triangles'
-        frames = 0
-        then = now
-      }
+      meter.sample(now, triangles)
       requestAnimationFrame(animate)
     }
     button.textContent = label

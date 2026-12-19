@@ -115,11 +115,40 @@ b {
 }
 #status {
   position: fixed;
-  top: 15px;
-  right: 15px;
-  font: 12px monospace;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  pointer-events: none;
+  min-width: 78px;
+  padding: 7px 11px;
+  border: 1px solid #ebd8af50;
+  border-radius: 10px;
+  background: #09100ddd;
+  color: #f2d39b;
+  text-align: right;
+  font:
+    600 10px/1 Arial,
+    sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+#status:empty {
+  display: none;
+}
+#status strong {
+  font:
+    600 16px/1.1 ui-monospace,
+    monospace;
+  letter-spacing: 0;
   color: #fff;
-  text-shadow: 1px 1px 2px #000;
+}
+#status small {
+  white-space: pre-line;
+  font:
+    11px/1.5 ui-monospace,
+    monospace;
+  color: #f7f3e9;
+  text-transform: none;
+  letter-spacing: 0;
 }
 #error {
   position: fixed;
